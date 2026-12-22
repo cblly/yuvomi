@@ -231,6 +231,60 @@ test('collapseOut/expandIn: loesen ohne Animation sofort auf; unter reduzierter 
   assert.ok(moving.every((f) => Object.keys(f).every((k) => k === 'opacity')), 'unter reduzierter Bewegung bewegt sich etwas');
 });
 
+test('collapseOut (#2297): Blende und Nachruecken laufen gleichzeitig in 200ms (--duration-md), schneller als expandIn', async () => {
+  /** @type {Record<string, string>} */
+  const tokens = { '--ease-in-out': 'cubic-bezier(0.42, 0, 0.58, 1)', '--duration-md': '200ms', '--duration-lg': '250ms', '--duration-sm': '150ms' };
+  const docEl = {};
+  const prevDoc = global.document;
+  const prevGcs = global.getComputedStyle;
+  const prevCss = /** @type {any} */ (global).CSS;
+  global.document = /** @type {Document} */ (/** @type {unknown} */ ({ documentElement: docEl, body: {}, visibilityState: 'hidden' }));
+  global.getComputedStyle = (node) => /** @type {CSSStyleDeclaration} */ (/** @type {unknown} */ (node === docEl
+    ? { getPropertyValue: (/** @type {string} */ name) => tokens[name] ?? '' }
+    : { opacity: '1', overflowY: 'visible', backgroundColor: 'rgba(0, 0, 0, 0)', boxShadow: 'none', borderBottomWidth: '0px' }));
+  /** @type {any} */ (global).CSS = { supports: () => true };
+  let closed = false;
+  /** @type {Array<{ name: string, keys: string[], duration?: number, fill?: string }>} */
+  const log = [];
+  /** @param {string} name @param {number} top @param {number} height @param {boolean} [movesUp] */
+  const mk = (name, top, height, movesUp = false) => ({
+    name,
+    style: {},
+    isConnected: true,
+    /** @type {any} */ parentElement: null,
+    /** @type {any} */ nextElementSibling: null,
+    getBoundingClientRect: () => ({ left: 0, top: top - (closed && movesUp ? 48 : 0), width: 300, height }),
+    animate: (/** @type {Array<Record<string, unknown>>} */ keyframes, /** @type {{ duration?: number, fill?: string } | undefined} */ opts) => {
+      log.push({ name, keys: Object.keys(keyframes.at(-1) ?? {}), duration: opts?.duration, fill: opts?.fill });
+      if (keyframes.some((k) => k.height === '0px')) closed = true;
+      const anim = {
+        playState: 'running',
+        finished: new Promise(() => {}),
+        cancel: () => { anim.playState = 'idle'; if (keyframes.some((k) => k.height === '0px')) closed = false; },
+      };
+      return anim;
+    },
+  });
+  const row = mk('row', 0, 48);
+  const next = mk('next', 48, 48, true);
+  row.nextElementSibling = next;
+  try {
+    const started = Date.now();
+    await collapseOut(/** @type {Parameters<typeof collapseOut>[0]} */ (/** @type {unknown} */ (row)));
+    const elapsed = Date.now() - started;
+    const fade = log.find((entry) => entry.name === 'row' && entry.keys.includes('opacity') && !entry.keys.includes('height'));
+    const glide = log.find((entry) => entry.name === 'next' && entry.keys.includes('transform'));
+    assert.ok(fade && glide, 'Blende und Nachruecken laufen beide');
+    assert.equal(fade.duration, 200, 'Blende nutzt --duration-md (200ms), schneller als expandIn (250ms)');
+    assert.equal(glide.duration, 200, 'Nachruecken nutzt --duration-md (200ms), gleichzeitig mit der Blende');
+    assert.ok(elapsed < 320, `Blende und Nachruecken laufen nicht nacheinander (${elapsed}ms)`);
+  } finally {
+    global.document = prevDoc;
+    global.getComputedStyle = prevGcs;
+    if (prevCss === undefined) delete /** @type {any} */ (global).CSS; else /** @type {any} */ (global).CSS = prevCss;
+  }
+});
+
 /**
  * Einklappen und Aufziehen laufen auf der SYMMETRISCHEN Kurve `--ease-in-out`
  * (Runde 3, Entscheid 26.09.): `--ease-out` nahm 80 % der Hoehe in den ersten

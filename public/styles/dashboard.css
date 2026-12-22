@@ -3095,9 +3095,9 @@ svg.weather-forecast__icon {
   --tl-pad-bottom: 0%;
   --tl-axis: calc(var(--space-5) + var(--space-0h));
   --tl-label: calc(var(--space-16) * 2 + var(--space-1));
-  /* 48px Spur, damit der Block 40px hoch ist - die Zielgroesse der Maus
-   * (--target-md); auf Touch gilt die schmale Buehne mit Zeilen (todayStage). */
-  --tl-lane: var(--space-12);
+  /* 52px Spur: 40px Block (--target-md) plus 12px Abstand, damit zwischen
+   * Auswahlring (4px) und Fokusring des Nachbarn (4px) Luft bleibt (#2297). */
+  --tl-lane: calc(var(--space-12) + var(--space-1));
   position: relative;
   display: grid;
   grid-template-columns: var(--tl-label) minmax(0, 1fr);
@@ -3218,10 +3218,10 @@ svg.weather-forecast__icon {
    * Titelzeilen statt Titel und Uhrzeit. */
   container: tl-slot / inline-size;
   position: absolute;
-  inset-block-start: calc(var(--tl-row, 0) * var(--tl-lane) + var(--space-1));
+  inset-block-start: calc(var(--tl-row, 0) * var(--tl-lane) + var(--space-1h));
   inset-inline-start: calc(var(--tl-left) * 100%);
   inline-size: calc(var(--tl-width) * 100% - var(--space-0h));
-  block-size: calc(var(--tl-lane) - var(--space-2));
+  block-size: calc(var(--tl-lane) - var(--space-3));
 }
 
 .today-timeline__event {
@@ -3259,6 +3259,12 @@ svg.weather-forecast__icon {
   z-index: 3;
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
+}
+
+/* Flaechenfuge um den Fokusring, damit er auch waagerecht neben einem
+ * ausgewaehlten Nachbarblock nicht in dessen Ring laeuft (#2297). */
+.today-timeline__event:not([aria-expanded="true"]):focus-visible {
+  box-shadow: 0 0 0 calc(var(--focus-ring-offset) + var(--focus-ring-width) + var(--space-0h)) var(--color-surface);
 }
 
 .today-timeline__title,
@@ -3455,7 +3461,7 @@ svg.weather-forecast__icon {
 .today-timeline__allday-list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1h);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3861,6 +3867,8 @@ svg.weather-forecast__icon {
   align-items: center;
   gap: var(--space-3);
   min-height: var(--target-base);
+  /* Zielzeilen der Kurzfassung landen ueber der Kapsel bzw. ueber dem Falz (#2297). */
+  scroll-margin-block-end: calc(var(--nav-tail) + var(--space-2));
   /* Mehr Luft als eine Listenzeile (space-2 → space-3): das Blatt traegt drei
    * bis sechs Zeilen, nicht dreissig - der gewonnene Raum kostet keinen Scroll
    * und ist der Unterschied zwischen „Liste" und „Programm". */
@@ -4147,7 +4155,8 @@ button.today-cockpit__more--link {
  * dieselbe Haarlinie zur letzten sichtbaren Zeile - seit R22 (D16) auch, wenn
  * die Einkaufszeile vor dem Aufklapper steht. */
 .today-cockpit__rows + .today-cockpit__rows--more,
-.today-cockpit-card + .today-cockpit__rows--more {
+.today-cockpit-card + .today-cockpit__rows--more,
+.today-cockpit__foot + .today-cockpit__rows--more {
   border-top: 1px solid var(--color-border-subtle);
 }
 
@@ -6860,6 +6869,19 @@ button.today-cockpit__more--link {
   .today-cockpit-card__value {
     -webkit-line-clamp: 1;
     line-clamp: 1;
+  }
+}
+
+/* Sehr schmale Telefone (320x568): die Karte endet ueber der Kapsel (#2297).
+ * Container-Query statt Viewport-Breakpoint (tokens.css §11c): 320px ergibt
+ * 296px Kartenbreite, 375px (admin-mobile) liegt mit 351px darueber. */
+@container today-cockpit (max-width: 330px) {
+  .today-cockpit__grid > .today-cockpit__header {
+    padding-block: var(--space-3) var(--space-2);
+  }
+
+  .today-timeline-peek {
+    padding-block-end: var(--space-2);
   }
 }
 

@@ -264,77 +264,58 @@ function closedFrame() {
  * Eine Zeile oder Gruppe gehen lassen - der Austritt, nach dem die Nachbarn
  * nachruecken statt zu springen (Critique 2026-09-26, A3 P1-4).
  *
- * NUR TRANSFORM UND OPACITY (Critique R19). Bis hierher lief die Hoehe samt
- * Innen- und Aussenabstand per Web Animations von ihrem Mass auf null. Das ist
- * Layout in jedem Frame, fuer die Zeile UND alles darunter - am gedrosselten
- * Telefon (4x CPU) sprang es in Stufen. Jetzt in zwei Schritten, beide auf dem
- * Compositor:
- *   1. Die Zeile blendet aus und wird dabei ein wenig kleiner (opacity,
- *      transform) - die Nachbarn stehen still.
- *   2. Sie faellt in EINEM Frame auf null (die geschlossene Form, gehalten mit
- *      `fill: 'forwards'` wie bisher), und die Nachbarn gleiten per FLIP
- *      (utils/flip.js) nur mit `transform` von ihrer alten Lage in die neue.
- * Unter `prefers-reduced-motion` blendet die Zeile nur aus, und die Nachbarn
- * blenden an ihrer neuen Stelle ein, statt hart um die Zeilenhoehe zu springen
- * (gemessen vorher: 49px Sprung).
+ * Blende und Nachruecken laufen GLEICHZEITIG in `--duration-md` (200ms),
+ * schneller als `expandIn` (`--duration-lg`, 250ms, #2297): vorher wartete das
+ * Nachruecken 150ms auf die Blende und brauchte dann weitere 250ms.
+ *   - Mit `clip-path`-Unterstuetzung (`glideThenClose`): die Zeile blendet aus
+ *     (`opacity`, `transform: scale(0.97)`), waehrend die Nachbarn per FLIP in
+ *     die geschlossene Lage gleiten und die Karte ihre Unterkante per
+ *     `clip-path` kuerzt. Erst am Ende faellt die Zeile auf null.
+ *   - Ohne `clip-path`-Unterstuetzung: die Zeile faellt sofort auf null und
+ *     die Nachbarn gleiten per FLIP in demselben Takt.
+ *   - Unter `prefers-reduced-motion`: die Zeile faellt sofort auf null und die
+ *     Nachbarn blenden in `--duration-sm` (150ms) an ihrer neuen Lage ein -
+ *     ein Takt statt zwei, ohne Pause vor dem Lagewechsel.
  *
  * DER VERTRAG BLEIBT: Das Element bleibt danach auf null stehen, der Aufrufer
  * zeichnet die Liste neu oder entfernt es; wer es zurueckholt, verwirft die
  * Animationen (`getAnimations().forEach(a => a.cancel())`) und setzt
- * `overflow` zurueck. Wird die Blende in Schritt 1 so abgebrochen, faellt
- * Schritt 2 aus. Das Promise loest auch ohne `finish` auf: im verdeckten Tab
- * und an einem abgehaengten Element kommt das Ereignis nicht zuverlaessig.
+ * `overflow` zurueck. Wird die Blende abgebrochen, bevor geschlossen wird,
+ * bleibt die Zeile offen. Das Promise loest auch ohne `finish` auf: im
+ * verdeckten Tab und an einem abgehaengten Element kommt das Ereignis nicht
+ * zuverlaessig.
  *
- * Kurve fuer Blende und Nachruecken: das symmetrische `--ease-in-out` (Runde 3,
- * Entscheid 26.09.: `--ease-out` warf die Nachbarn in den ersten 60ms fast ganz
- * nach oben - ein Ruck statt eines Nachrueckens).
- *
- * ERST GLEITEN, DANN SCHLIESSEN (Critique R21, D3). Fiel die Zeile in Schritt 2
- * sofort auf null, schrumpfte ihre Karte (`.row-carrier`) im selben Frame - die
- * Zeilen darunter glitten aber erst noch von unten heran: die letzte war bis zu
- * 64px lang von der Kartenkante abgeschnitten, und zwischen Karte und naechster
- * Gruppe stand ein leeres Band derselben Hoehe (gemessen 200ms, Aufgaben und
- * Einkauf). Jetzt misst Schritt 2 die geschlossene Lage nur (ein Frame, der nie
- * gemalt wird), die Nachbarn gleiten per `transform` DORTHIN, und die Karte
- * kuerzt ihre Unterkante im selben Takt per `clip-path` - erst am Ende faellt
- * die Zeile auf null und die Bewegung ab, in einem Frame und ohne sichtbaren
- * Unterschied (`glideThenClose`). Zeilen, die im selben Moment gehen (Einkauf:
- * mehrere Haken in einer Pause), schliessen gemeinsam.
+ * Kurve fuer Blende und Nachruecken: das symmetrische `--ease-in-out`.
  *
  * @param {Element} el
  * @param {Object} [opts]
- * @param {number} [opts.duration] - ms des Nachrueckens, Standard `--duration-lg`
+ * @param {number} [opts.duration] - ms von Blende und Nachruecken, Standard `--duration-md`
  * @returns {Promise<void>}
  */
-export function collapseOut(el, { duration = durationToken('--duration-lg', 250) } = {}) {
+export function collapseOut(el, { duration = durationToken('--duration-md', 200) } = {}) {
   if (!el || typeof el.animate !== 'function') return Promise.resolve();
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const easing = easingToken('--ease-in-out', 'ease-in-out');
-  const fadeMs = reduced ? durationToken('--duration-sm', 150) : Math.round(duration * 0.6);
+  const fadeMs = reduced ? durationToken('--duration-sm', 150) : duration;
   const from = getComputedStyle(el).opacity;
   const leaving = el.animate(reduced
     ? [{ opacity: from }, { opacity: 0 }]
     : [{ opacity: from, transform: 'none' }, { opacity: 0, transform: 'scale(0.97)' }],
   { duration: fadeMs, easing, fill: 'forwards' });
-  return settleAnimation(leaving, fadeMs).then(() => {
-    // Abgebrochen (eine Gegenbewegung hat die Zeile zurueckgeholt) oder
-    // inzwischen ausgehaengt: kein zweiter Schritt.
-    if (leaving.playState === 'idle' || el.isConnected === false) return undefined;
-    if (!reduced && canClipCards()) return closeTogether(el, { duration, easing });
-    const neighbours = followingNeighbours(el);
-    const before = flipSnapshotElements(neighbours);
-    el.style.overflow = 'hidden';
-    el.animate([closedFrame(), closedFrame()], { duration: 1, fill: 'forwards' });
-    if (!reduced) {
-      flipPlayElements(before, { duration, easing });
-      return settle(duration);
-    }
-    const blendMs = durationToken('--duration-sm', 150);
-    for (const [n] of before) {
-      if (typeof n.animate === 'function') n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: blendMs, easing });
-    }
-    return settle(blendMs);
-  });
+  if (!reduced && canClipCards()) return closeTogether(el, { duration, easing }, leaving);
+  if (el.isConnected === false) return Promise.resolve();
+  const neighbours = followingNeighbours(el);
+  const before = flipSnapshotElements(neighbours);
+  el.style.overflow = 'hidden';
+  el.animate([closedFrame(), closedFrame()], { duration: 1, fill: 'forwards' });
+  if (!reduced) {
+    flipPlayElements(before, { duration, easing });
+    return settle(duration);
+  }
+  for (const [n] of before) {
+    if (typeof n.animate === 'function') n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fadeMs, easing });
+  }
+  return settle(fadeMs);
 }
 
 const settle = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -346,21 +327,27 @@ function canClipCards() {
 }
 
 /**
- * Zeilen, deren Blende im selben Moment endet, schliessen GEMEINSAM: ihre
+ * Zeilen, deren Blende im selben Moment startet, schliessen GEMEINSAM: ihre
  * Nachbarn gleiten einmal um die Summe, statt dass die zweite Messung die
  * erste ueberschreibt. Gesammelt wird bis zur naechsten Microtask.
  */
+/** @type {any} */
 let _closing = null;
-function closeTogether(el, timing) {
+/** @param {any} el @param {any} timing @param {any} leaving */
+function closeTogether(el, timing, leaving) {
   if (!_closing) {
+    /** @type {{ items: Array<{ el: any, leaving: any }>, timing: any, done?: Promise<void> }} */
     const batch = { items: [], timing };
     _closing = batch;
     batch.done = Promise.resolve().then(() => {
       if (_closing === batch) _closing = null;
-      return glideThenClose(batch.items.filter((x) => x.isConnected !== false), batch.timing);
+      return glideThenClose(
+        batch.items.filter((entry) => entry.el.isConnected !== false && entry.leaving?.playState !== 'idle'),
+        batch.timing,
+      );
     });
   }
-  _closing.items.push(el);
+  _closing.items.push({ el, leaving });
   return _closing.done;
 }
 
@@ -396,12 +383,14 @@ function cardClip(cs, bottom) {
 }
 
 /**
- * Schritt 2 von collapseOut fuer eine oder mehrere Zeilen: die geschlossene
- * Lage messen, dorthin gleiten (Nachbarn per transform, Karten per clip-path),
- * dann in EINEM Frame schliessen und die Bewegung abnehmen.
+ * Schliessen fuer eine oder mehrere Zeilen: die geschlossene Lage messen,
+ * dorthin gleiten (Nachbarn per transform, Karten per clip-path), dann in
+ * EINEM Frame schliessen und die Bewegung abnehmen.
  */
-function glideThenClose(items, { duration, easing }) {
-  if (!items.length) return Promise.resolve();
+/** @param {Array<{ el: any, leaving: any }>} entries @param {{ duration: number, easing: string }} timing */
+function glideThenClose(entries, { duration, easing }) {
+  if (!entries.length) return Promise.resolve();
+  const items = entries.map((entry) => entry.el);
   const inLeaving = (n) => items.some((x) => x === n || x.contains?.(n));
   const neighbours = [...new Set(items.flatMap((el) => followingNeighbours(el)))].filter((n) => !inLeaving(n));
   const cards = [...new Set(items.flatMap((el) => paintedAncestors(el)))].filter((c) => !inLeaving(c));
@@ -442,7 +431,8 @@ function glideThenClose(items, { duration, easing }) {
     moves.push({ el: c, prop: 'clipPath', value: to, anim: c.animate([{ clipPath: cardClip(cardStyles[i], 0) }, { clipPath: to }], { duration, easing, fill: 'forwards' }) });
   });
   const close = () => {
-    for (const el of items) {
+    for (const { el, leaving } of entries) {
+      if (leaving?.playState === 'idle' || el.isConnected === false) continue;
       el.style.overflow = 'hidden';
       el.animate([closedFrame(), closedFrame()], { duration: 1, fill: 'forwards' });
     }

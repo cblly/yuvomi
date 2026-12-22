@@ -447,8 +447,11 @@ export function wireTodayMore(root: ParentNode) {
       for (const toggle of toggles) {
         if (toggle !== btn && toggle.getAttribute('aria-controls') !== controls) continue;
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        const label = toggle.dataset.lessLabel ? toggle.querySelector('span') : null;
-        if (label) label.textContent = (open ? toggle.dataset.lessLabel : toggle.dataset.moreLabel) as string;
+        const nextLabel = open ? toggle.dataset.lessLabel : toggle.dataset.moreLabel;
+        if (!nextLabel) continue;
+        const label = toggle.querySelector('span');
+        if (label) label.textContent = nextLabel;
+        else toggle.setAttribute('aria-label', nextLabel);
       }
       todayMoreOpen = open;
       if (open && btn.dataset.todayPeek != null) revealTodayPeekTarget(region, btn.dataset.peekTarget);

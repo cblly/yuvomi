@@ -1945,7 +1945,7 @@ test('D3: mit Verdecktem ist das ganze Bild EIN Tippziel auf dieselbe Region wie
     assert.match(hit[1], /data-today-more data-today-peek/, 'verdrahtet wie „+N weitere"');
     assert.match(hit[1], /aria-controls="today-cockpit-more"/);
     assert.match(hit[1], new RegExp(`aria-expanded="${moreOpen}"`), 'sagt denselben Zustand');
-    assert.match(hit[1], /aria-label="dashboard\.todayShowDay"/, 'eigener Name, der Inhalt steht in den Zeilen');
+    assert.match(hit[1], new RegExp(`aria-label="${moreOpen ? 'dashboard\\.todayLess' : 'dashboard\\.todayShowDay'}"`), 'eigener Name, wechselt wie „+N weitere"');
     assert.match(hit[1], /data-peek-target="(?:event|meal):[^"]+"/, 'kennt die Zeile, zu der er danach fuehrt');
     assert.match(sheet, /today-timeline-peek today-timeline-peek--action">\s*<div aria-hidden="true" class="today-timeline today-timeline--mini"/, 'das Bild bleibt Bild');
     assert.ok(sheet.indexOf('today-timeline-peek__hit') < sheet.indexOf('class="today-cockpit__rows'), 'das Bild steht ueber den Zeilen');
@@ -1990,7 +1990,7 @@ test('D3: der Tipp aufs Bild klappt auf, beide Knoepfe sagen es, und der Fokus g
       click() { handlers.click?.(); },
     };
   };
-  const peek = makeToggle({ 'aria-expanded': 'false', 'aria-controls': 'today-cockpit-more' }, { todayMore: '', todayPeek: '', peekTarget: 'meal:63' });
+  const peek = makeToggle({ 'aria-expanded': 'false', 'aria-controls': 'today-cockpit-more', 'aria-label': 'zeigen' }, { todayMore: '', todayPeek: '', peekTarget: 'meal:63', moreLabel: 'zeigen', lessLabel: 'weniger' });
   const more = makeToggle({ 'aria-expanded': 'false', 'aria-controls': 'today-cockpit-more' }, { todayMore: '', moreLabel: 'mehr', lessLabel: 'weniger' }, { textContent: 'mehr' });
   const root = {
     querySelectorAll: (sel) => (sel === '[data-today-more]' ? [peek, more] : []),
@@ -2003,6 +2003,7 @@ test('D3: der Tipp aufs Bild klappt auf, beide Knoepfe sagen es, und der Fokus g
     peek.click();
     assert.equal(region.hidden, false, 'die Region steht offen');
     assert.equal(peek.attrs['aria-expanded'], 'true');
+    assert.equal(peek.attrs['aria-label'], 'weniger', 'das Bild nennt jetzt ebenfalls den offenen Zustand');
     assert.equal(more.attrs['aria-expanded'], 'true', '„+N weitere" sagt denselben Zustand');
     assert.equal(more.label.textContent, 'weniger', 'und heisst jetzt „Weniger anzeigen"');
     assert.deepEqual(calls, [['focus', { preventScroll: true }], ['scroll', { block: 'nearest', behavior: 'smooth' }]],
@@ -2011,6 +2012,7 @@ test('D3: der Tipp aufs Bild klappt auf, beide Knoepfe sagen es, und der Fokus g
     more.click();
     assert.equal(region.hidden, true, '„+N weitere" klappt zu');
     assert.equal(peek.attrs['aria-expanded'], 'false', 'das Bild sagt es mit');
+    assert.equal(peek.attrs['aria-label'], 'zeigen', 'und stellt seinen Namen zurueck');
     more.click();
     assert.equal(region.hidden, false);
     assert.deepEqual(calls, [], '„+N weitere" behaelt den Fokus');
@@ -2506,3 +2508,71 @@ test('D7: das Knie springt nur zur vollen Stunde - dann baut der Minutentakt neu
   assert.deepEqual(after.slice(0, -1), before.slice(0, -1), 'Vorbedingung: sonst aendert sich um 17:00 nichts');
   assert.deepEqual([before.at(-1), after.at(-1)], [900, 960]);
 }));
+
+test('#2297: Kurzfassung misst Ueberlappung der Jetzt-Pille in Pixeln statt Minuten', async () => {
+  const { markMiniCoveredHours } = await import('../public/pages/dashboard/today/timeline.ts');
+  assert.equal(typeof markMiniCoveredHours, 'function', 'Helfer ist erreichbar');
+  /** @param {number} minute @param {number} left @param {number} right */
+  const makeSpan = (minute, left, right) => {
+    const classes = new Set();
+    return {
+      dataset: { minute: String(minute) },
+      classes,
+      classList: { toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => (on ? classes.add(c) : classes.delete(c)) },
+      getBoundingClientRect: () => ({ left, right, top: 0, bottom: 16, width: right - left, height: 16 }),
+    };
+  };
+  // Schmaler Schirm: „10" liegt weit ausserhalb span/12 in Minuten, aber die
+  // feste Pille (45px) ueberlappt sie in Pixeln (102..147 vs 92..106 + 4px Luft).
+  const spans = [makeSpan(360, 56, 68), makeSpan(600, 92, 106), makeSpan(840, 149, 162), makeSpan(1080, 220, 232)];
+  const pill = { getBoundingClientRect: () => ({ left: 102, right: 147, top: 0, bottom: 16, width: 45, height: 16 }) };
+  const timeline = {
+    querySelector: (/** @type {string} */ sel) => (sel === '.today-timeline__now-time' ? pill : null),
+    querySelectorAll: (/** @type {string} */ sel) => (sel === '.today-timeline__axis > span[data-minute]' ? spans : []),
+  };
+  markMiniCoveredHours(/** @type {any} */ (timeline));
+  assert.deepEqual(spans.map((s) => s.classes.has('today-timeline__hour--covered')), [false, true, true, false]);
+  // Breiter Schirm: keine Ueberlappung trotz nahem Minutenwert.
+  const widePill = { getBoundingClientRect: () => ({ left: 450, right: 495, top: 0, bottom: 16, width: 45, height: 16 }) };
+  const wideSpans = [makeSpan(600, 420, 434), makeSpan(840, 620, 634)];
+  markMiniCoveredHours(/** @type {any} */ ({
+    querySelector: (/** @type {string} */ sel) => (sel === '.today-timeline__now-time' ? widePill : null),
+    querySelectorAll: (/** @type {string} */ sel) => (sel === '.today-timeline__axis > span[data-minute]' ? wideSpans : []),
+  }));
+  assert.deepEqual(wideSpans.map((s) => s.classes.has('today-timeline__hour--covered')), [false, false]);
+});
+
+test('#2297: Kurzfassung-Knopf wechselt sein aria-label zwischen offen und zu', inBrowser(THU_1430_BERLIN, 'Europe/Berlin', () => {
+  const closed = markupOf(dash.renderTodayCockpit(busyAfternoon(), [], false, { stage: 'compact', viewer: TIMELINE_USERS[1], moreOpen: false, cap: 3 }));
+  const opened = markupOf(dash.renderTodayCockpit(busyAfternoon(), [], false, { stage: 'compact', viewer: TIMELINE_USERS[1], moreOpen: true, cap: 3 }));
+  const hitClosed = /<button type="button" class="today-timeline-peek__hit"([^>]*)><\/button>/.exec(closed)?.[1] ?? '';
+  const hitOpened = /<button type="button" class="today-timeline-peek__hit"([^>]*)><\/button>/.exec(opened)?.[1] ?? '';
+  assert.match(hitClosed, /aria-label="dashboard\.todayShowDay"/);
+  assert.match(hitClosed, /data-more-label="dashboard\.todayShowDay"/);
+  assert.match(hitClosed, /data-less-label="dashboard\.todayLess"/);
+  assert.match(hitOpened, /aria-label="dashboard\.todayLess"/);
+}));
+
+test('#2297: breit bleibt die Fussleiste mit „+N weitere" ueber dem Aufklappbereich', inBrowser(THU_1430_BERLIN, 'Europe/Berlin', () => {
+  const mixed = /** @type {any} */ ({
+    ...busyAfternoon(),
+    urgentTasks: [
+      { id: 1, title: 'Steuer', due_date: '2026-09-24', status: 'open', assigned_users: [] },
+      { id: 2, title: 'Anrufen', due_date: '2026-09-24', status: 'open', assigned_users: [] },
+    ],
+    health: { dosesTotal: 1, dosesTaken: 0, dosesSkipped: 0, nextDose: { name: 'Eisen', time: '16:00' } },
+  });
+  const sheet = markupOf(dash.renderTodayCockpit(mixed, [], false, { stage: 'wide', moreOpen: false, cap: 1 }));
+  const footAt = sheet.indexOf('class="today-cockpit__foot"');
+  const moreAt = sheet.indexOf('id="today-cockpit-more"');
+  assert.ok(footAt > 0 && moreAt > 0, 'Vorbedingung: Fussleiste und Aufklappbereich stehen');
+  assert.ok(footAt < moreAt, 'der Ausloeser steht ueber dem Aufklappbereich und springt nicht nach unten');
+}));
+
+test('#2297: CSS traegt scroll-margin-block-end aus --nav-tail und sichtbare Luecke zwischen Auswahl- und Fokusring', () => {
+  const css = readFileSync(new URL('../public/styles/dashboard.css', import.meta.url), 'utf8');
+  assert.match(css, /\.today-cockpit-card\s*\{[^}]*scroll-margin-block-end:\s*calc\(var\(--nav-tail\)/, 'Zielzeile haelt Abstand zur Kapsel');
+  assert.match(css, /--tl-lane:\s*calc\(var\(--space-12\)\s*\+\s*var\(--space-1\)\)/, '52px Spur (40px Block + 12px Abstand) laesst 4px Luecke zwischen Auswahl- und Fokusring');
+  assert.match(css, /\.today-timeline__event:not\(\[aria-expanded="true"\]\):focus-visible\s*\{[^}]*var\(--color-surface\)/, 'Flaechenfuge trennt Fokusring auch waagerecht vom Nachbarring');
+  assert.match(css, /@container\s+today-cockpit\s*\(max-width:\s*330px\)/, 'sehr schmale Telefone haben knapperes Kartenpolster per Container-Query (§11c)');
+});

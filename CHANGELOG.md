@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Closing rows and folded regions is now faster than opening them** (#2297). `collapseOut` fades
+  and collapses together in 200 ms (`--duration-md`) instead of waiting 150 ms for the fade before
+  collapsing over 250 ms; under reduced motion it closes right away alongside the 150 ms neighbour
+  fade. An interrupted fade skips the final close so a reopened row never collapses under you.
+- **Today sheet polish on narrow phones and the wide timeline** (#2297):
+  - On very narrow phones (`<= 359px`) the today card header and mini timeline trim vertical
+    padding slightly so the card clears the bottom navigation capsule at 320x568.
+  - Today rows carry `scroll-margin-block-end` from `--nav-tail` so tapping the mini timeline
+    scrolls the target row above the capsule (390px) and the fold (1024px).
+  - The mini timeline now hides hour marks by real pixel overlap with the now pill (like the
+    wide flag) instead of estimating in minutes.
+  - The mini timeline tap target toggles its `aria-label` between "Show the whole day" and
+    "Show less" when opened and closed.
+  - On the wide stage the footer bar holding "+N more today" stays above the expanded region so
+    the trigger does not shift down under the pointer when opened.
+  - The wide timeline uses 52px lanes (40px blocks with 12px gaps) and 12px gaps in the all-day
+    band, plus a surface halo on focused unselected blocks, leaving a visible gap between a
+    selected block's ring and a neighbour's focus ring.
+
 ## [2.101.0] - 2026-12-22
 
 ### Added

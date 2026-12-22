@@ -666,6 +666,23 @@ export function placeTodayTimelineFlag(timeline: HTMLElement) {
 }
 
 /**
+ * Blendet in der Kurzfassung jede Stundenmarke aus, deren Pixelbereich die
+ * Jetzt-Pille (mit TIMELINE_FLAG_GAP Luft) beruehrt - wie placeTodayTimelineFlag
+ * in Pixeln statt in Minuten (#2297).
+ */
+export function markMiniCoveredHours(timeline: HTMLElement) {
+  const pill = timeline?.querySelector?.<HTMLElement>('.today-timeline__now-time');
+  if (!pill) return;
+  const box = pill.getBoundingClientRect();
+  if (!(box.width > 0)) return;
+  for (const hour of timeline.querySelectorAll<HTMLElement>('.today-timeline__axis > span[data-minute]')) {
+    const rect = hour.getBoundingClientRect();
+    const under = rect.right > box.left - TIMELINE_FLAG_GAP && rect.left < box.right + TIMELINE_FLAG_GAP;
+    hour.classList.toggle('today-timeline__hour--covered', under);
+  }
+}
+
+/**
  * DIE KURZFASSUNG (Entwurf, mobil): je Spur ein 6px-Balken, ein 20px-Gesicht
  * statt des Namens, die Stunden in GLEICHEN Schritten (Critique 2026-10-26:
  * 07/11/15/19/22 las sich ungleich), der Jetzt-Strich. Sie ist Bild
@@ -701,10 +718,11 @@ export function renderTodayMiniTimeline(timeline: TodayTimeline, now: Date = new
   const step = Math.ceil(span / 60 / 5) * 60;
   const marks: number[] = [];
   for (let minute = timeline.start; minute <= timeline.end; minute += step) marks.push(minute);
-  // Die Marke unter der Jetzt-Pille schweigt; schmal deckt die Pille mehr Zeit.
+  // Erste Naeherung ohne DOM; wireTodayTimeline und updateTodayTimelineNow
+  // pruefen die tatsaechliche Pixelueberlappung (markMiniCoveredHours, #2297).
   const nowMinute = householdMinuteOf(now) as number;
   const covered = (minute: number) => timeline.now != null && nowMinute != null && Math.abs(minute - nowMinute) < span / 12;
-  const axis = marks.map((minute) => html`<span class=${covered(minute) ? 'today-timeline__hour--covered' : nothing} style="--tl-at:${linear.x(minute)}">${axisHourLabel(minute)}</span>`);
+  const axis = marks.map((minute) => html`<span class=${covered(minute) ? 'today-timeline__hour--covered' : nothing} data-minute=${minute} style="--tl-at:${linear.x(minute)}">${axisHourLabel(minute)}</span>`);
   const solo = timeline.lanes.length === 1 && timeline.lanes[0].key === 'all' && isSoloHousehold();
   const lanes = ahead.map((lane) => {
     // Den Avatarstapel baut components/user-multi-select.js als String.
@@ -750,8 +768,11 @@ export function renderTodayPeek(picture: TemplateResult | typeof nothing, peek: 
   if (peek?.route) {
     hit = html`<a href=${safeUrl(peek.route)} class="today-timeline-peek__hit" data-route=${peek.route} aria-label=${label}></a>`;
   } else if (peek) {
+    const lessLabel = t('dashboard.todayLess');
     hit = html`<button type="button" class="today-timeline-peek__hit" id="today-cockpit-peek" data-today-more data-today-peek
-          aria-expanded=${peek.open ? 'true' : 'false'} aria-controls="today-cockpit-more" data-peek-target=${peek.target ? peek.target : nothing} aria-label=${label}></button>`;
+          aria-expanded=${peek.open ? 'true' : 'false'} aria-controls="today-cockpit-more" data-peek-target=${peek.target ? peek.target : nothing}
+          data-more-label=${label} data-less-label=${lessLabel}
+          aria-label=${peek.open ? lessLabel : label}></button>`;
   }
   return html`<div class="today-timeline-peek${hit ? ' today-timeline-peek--action' : ''}">${picture}${hit ?? nothing}</div>`;
 }
@@ -818,6 +839,16 @@ let todayFlagObserver: ResizeObserver | null = null;
  * (swapContent), nicht mit einer eigenen Kurve.
  */
 export function wireTodayTimeline(root: ParentNode) {
+  const mini = root?.querySelector?.<HTMLElement>('.today-timeline--mini');
+  if (mini) {
+    markMiniCoveredHours(mini);
+    todayFlagObserver?.disconnect();
+    todayFlagObserver = null;
+    if (typeof ResizeObserver === 'function') {
+      todayFlagObserver = new ResizeObserver(() => markMiniCoveredHours(mini));
+      todayFlagObserver.observe(mini);
+    }
+  }
   const region = root?.querySelector?.<HTMLElement>('#today-timeline-detail');
   if (!region) return;
   const buttons = [...root.querySelectorAll<HTMLElement>('[data-timeline-event]')];
@@ -943,7 +974,8 @@ export function updateTodayTimelineNow(root: ParentNode | null | undefined, now:
   }
   const label = timeline.querySelector<HTMLElement>('.today-timeline__now-time');
   if (label) label.textContent = formatTime(now);
-  placeTodayTimelineFlag(timeline);
+  if (timeline.classList?.contains('today-timeline--mini')) markMiniCoveredHours(timeline);
+  else placeTodayTimelineFlag(timeline);
 }
 
 /* „ALS NAECHSTES" (Entwurf „Heute wichtig", 2026-10-26): auf der breiten
