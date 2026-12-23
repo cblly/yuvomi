@@ -663,7 +663,7 @@ export function uniqueKey(table, base) {
   let key = normalized;
   let i = 2;
   const exists = db.get().prepare(`SELECT 1 FROM ${table} WHERE key = ?`);
-  while (exists.get(key)) {
+  while (key in Object.prototype || exists.get(key)) { // `constructor` traegt jedes Objekt schon
     key = `${normalized}_${i}`;
     i += 1;
   }
@@ -713,7 +713,9 @@ export function loadBudgetMeta() {
   // Nach Kategorie gruppiert, über beide Typen: Subkategorien gehören seit
   // #691 auch an Einnahmen-Kategorien. Der Schlüssel ist die Kategorie, nicht
   // ihr Typ - eine Aufteilung nach expense/income hätte hier keinen Leser.
-  const subcategoriesByCategory = {};
+  // Ohne Prototyp: `constructor` ist ein erlaubter Name. Seine Liste gibt es immer, der Client liest sie an einem `{}`.
+  const subcategoriesByCategory = Object.create(null);
+  for (const { key } of categories) if (key in Object.prototype) subcategoriesByCategory[key] = [];
   for (const sub of subcategories) {
     if (!subcategoriesByCategory[sub.category_key]) subcategoriesByCategory[sub.category_key] = [];
     subcategoriesByCategory[sub.category_key].push(sub);
@@ -1045,6 +1047,7 @@ export function loanSummaryRow(loan, baseCurrency = budgetCurrency(), today = to
   // `start_month` and `due_day` are calendar facts of the contract and stay so.
   // The months REPORTED are the budget months those due dates fall in (#2063).
   const startDay = budgetMonthStart(db.get());
+  const { due_day: dueDay } = /** @type {{ due_day?: number | null }} */ (loan);
   const nextDueMonth = !settled ? addMonths(loan.start_month, paidInstallments) : null;
 
   // Restlaufzeit, die dem Geld folgt (#964); ohne Zinsteil ist die Planzahl die
@@ -1078,10 +1081,10 @@ export function loanSummaryRow(loan, baseCurrency = budgetCurrency(), today = to
     // Der Monat der letzten Rate (#1706), aus DERSELBEN Restlaufzeit gerechnet:
     // die naechste Faelligkeit plus die noch faelligen Raten. Null, wenn nichts
     // mehr offen ist oder die Restlaufzeit selbst keine Antwort hat.
-    projected_end_month: dueBudgetMonth(projectedEndMonth, loan.due_day, startDay),
+    projected_end_month: dueBudgetMonth(projectedEndMonth, dueDay, startDay),
     is_settled: settled,
     next_installment_number: !settled ? paidInstallments + 1 : null,
-    next_due_month: dueBudgetMonth(nextDueMonth, loan.due_day, startDay),
+    next_due_month: dueBudgetMonth(nextDueMonth, dueDay, startDay),
     // Der Tag dazu (#1631), wenn das Darlehen einen nennt. Ohne Faelligkeitstag
     // der Erste des Monats, sobald dieser vorbei ist (#1741), sonst null, und
     // "Als bezahlt markieren" bleibt bei heute. Die Oberflaeche reicht den Wert

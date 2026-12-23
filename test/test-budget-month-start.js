@@ -190,3 +190,18 @@ test('changing the day back rewrites nothing and brings the calendar month back'
   const budget = (await (await fetch(`${BASE}/api/v1/dashboard`, { headers: { Cookie: admin.cookie } })).json()).budget;
   assert.equal('period' in budget, false);
 });
+
+test('expected subscription payments start with the running budget month', async () => {
+  const { expectedSubscriptionEntries } = await import('../server/services/subscription-budget-projection.js');
+  const { id: user } = /** @type {{ id: number }} */ (db.prepare("SELECT id FROM users WHERE username = 'admin'").get());
+  const entry = db.prepare(`INSERT INTO budget_entries (title, amount, category, date, created_by, owner_id)
+    VALUES ('sub', -1, 'subscriptions', '2026-10-01', ?, ?)`).run(user, user).lastInsertRowid;
+  db.prepare(`INSERT INTO budget_subscriptions (name, amount, currency, billing_cycle, cycle_interval, next_payment_date, created_by, owner_id, budget_entry_id)
+    VALUES ('sub', 1, 'EUR', 'daily', 1, '2026-10-20', ?, ?, ?)`).run(user, user, entry);
+  const window = { from: '2026-10-01', to: '2026-10-31', today: '2026-10-28' };
+  const first = () => expectedSubscriptionEntries(db, window).entries.map((/** @type {any} */ e) => e.date).sort()[0];
+  assert.equal((await call(admin, 'PUT', '/preferences', { budget_month_start: 27 })).status, 200);
+  assert.equal(first(), '2026-10-27', 'what is before the running period stays empty');
+  assert.equal((await call(admin, 'PUT', '/preferences', { budget_month_start: 1 })).status, 200);
+  assert.equal(first(), '2026-10-21');
+});
