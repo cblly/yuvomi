@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A new expense can be split while you add it** (#2592). The dialog of a new budget expense has a
+  "Split this expense" switch with group, payer and shares; the entry and the split expense are saved
+  together, or neither is. The group used last is preselected, also when you move a saved entry to
+  Split Expenses, which now asks for the group. Split expenses can carry a budget subcategory, and
+  category and subcategory travel with the handover.
+
 ### Fixed
 - **A confirmed budget payment is no longer doubled or lost** (#3489). Confirming a payment of a
   recurring series with another date left its original day free, and the next look at the month
