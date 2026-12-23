@@ -5,7 +5,7 @@ import { launchBrowser } from '../scripts/lib/chrome-executable.js';
 import { fileURLToPath } from 'node:url';
 import { serveTs, LIT_IMPORT_MAP } from './serve-public.js';
 process.env.SESSION_SECRET = 'x'; process.env.DB_PATH = ':memory:';
-const OUT = '/tmp/claude-1000/s/734063967935/scratchpad/2592';
+const OUT = '/tmp/claude-1000/s/881954781477/scratchpad/t2592';
 const PUBLIC = fileURLToPath(new URL('../public', import.meta.url));
 const db = (await import('../server/db.js')).get();
 const { default: budget } = await import('../server/routes/budget.js');
@@ -25,7 +25,7 @@ app.use('/api/v1', (_q, r) => r.json({ data: [] }));
 app.use(createErrorHandler({ warn: () => {}, error: console.error }));
 const links = (readFileSync(PUBLIC + '/index.html', 'utf8').match(/<link rel="stylesheet"[^>]*>/g) || []).join('') + ['budget', 'split-expenses', 'subscriptions', 'modal'].map((n) => `<link rel="stylesheet" href="/styles/${n}.css">`).join('');
 app.get('/__p.html', (req, res) => res.type('html').send(`<!doctype html><html lang="en" data-theme="${req.query.theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${LIT_IMPORT_MAP}${links}</head><body><main id="c"></main><script type="module">
-import { initI18n } from '/i18n.js'; import { setPermissions } from '/permissions.ts'; import '/components/datepicker.js';
+import { initI18n } from '/i18n.js'; import { setPermissions } from '/permissions.ts'; import '/components/datepicker/index.ts';
 await initI18n(); setPermissions({ admin:false, modules:{budget:'write'}, widgets:{}, capabilities:{} });
 const { render } = await import('/pages/budget/index.ts');
 await render(document.getElementById('c'), { user: { id: ${A}, role: 'member' } }); window.__ready = true;
@@ -36,7 +36,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await launchBrowser(puppeteer, { headless: true, args: ['--no-sandbox'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
-  for (const [name, vp, theme] of [['phone-light', { width: 390, height: 844, isMobile: true, hasTouch: true }, 'light'], ['desk-dark', { width: 1280, height: 900 }, 'dark']]) {
+  for (const [name, vp, theme] of [['phone-light', 'phone', 'light'], ['phone-dark', 'phone', 'dark'], ['desk-light', 'desk', 'light'], ['desk-dark', 'desk', 'dark']].map(([n, v, t]) => [n, v === 'phone' ? { width: 390, height: 844, isMobile: true, hasTouch: true } : { width: 1280, height: 900 }, t])) {
     const page = await browser.newPage(); await page.setViewport(vp);
     const errs = []; page.on("response", (r) => r.status() >= 400 && console.log("HTTP", r.status(), r.url())); page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
     await page.goto(`${base}/__p.html?theme=${theme}`); await page.waitForFunction('window.__ready', { timeout: 20000 });

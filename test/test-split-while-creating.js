@@ -94,7 +94,7 @@ test('the currency is the one of the account, not of the group', async () => {
 test('a failing split saves nothing', async (t) => {
   /** @type {Array<[string, object, number]>} */
   const cases = [
-    ['a group the caller does not belong to', entry({ split: split({ group_id: foreign }) }), 400],
+    ['a group the caller does not belong to', entry({ split: split({ group_id: foreign, payer_id: OUT, participants: [OUT] }) }), 400],
     ['an archived group', entry({ split: split({ group_id: archived, participants: [A, B] }) }), 409],
     ['a participant outside the group', entry({ split: split({ participants: [A, OUT] }) }), 400],
     ['a payer outside the group', entry({ split: split({ payer_id: OUT }) }), 400],

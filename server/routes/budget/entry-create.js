@@ -32,6 +32,9 @@ export function fallbackTitle(lang, category, subcategory) {
 /**
  * Nur eine gebuchte, einzelne Ausgabe: eine Serie, eine wartende Buchung oder
  * eine Einnahme hat keinen Betrag, der heute geteilt werden koennte.
+ * @param {any} res
+ * @param {any} split  der `split`-Rumpf, oder null
+ * @param {{ amount: unknown, isRecurring: unknown, isPending: unknown }} entry
  * @returns {boolean} true, wenn abgewiesen und beantwortet
  */
 export function refusedSplit(res, split, { amount, isRecurring, isPending }) {

@@ -11,7 +11,7 @@ import { html } from 'lit-html';
 import { foreign } from '/utils/lit-draw.ts';
 import type { Markup } from '/utils/lit-draw.ts';
 import { formSwitchRowHtml } from '/components/toggle-row.ts';
-import { getSelectedUserIds } from '/components/user-multi-select.js';
+import { getSelectedUserIds } from '/components/user-multi-select.ts';
 import { preferredGroup } from '../last-group.ts';
 import { defaultSplitValues } from '../split-values.ts';
 import { collectSplitPayload, drawParticipantRows, fillPayerSelect, groupMemberCheckboxes, rejectSplitAmounts, reportSplitProblem, wireParticipantRows, wireSplitFields } from './split-form.ts';
