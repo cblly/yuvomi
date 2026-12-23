@@ -15,6 +15,8 @@ import { normalizeRecipeMealTypes, RECIPE_MEAL_TYPE_KEYS } from '/shared/recipe-
 import { readOnly } from '../access.ts';
 import { mealTypeOptions, mealCategories } from '../data.ts';
 import { removeRecipe } from '../recipe-actions.ts';
+import { statedNutrients } from '../views/nutrition.ts';
+import { NUTRIENTS } from '/utils/health-nutrition.ts';
 import { state, recipesMod } from '../state.ts';
 import { renderRecipeList } from '../views/list.ts';
 import { selectOwnRecipe } from '../views/select.ts';
@@ -104,6 +106,16 @@ export function openRecipeModal(mode: string, recipe: Recipe | null = null) {
         <textarea id="recipe-preparation" class="form-input" rows="6" maxlength="20000" placeholder="${t('recipes.preparationPlaceholder')}"></textarea>
       </div>
       ${advancedSectionMarkup(html`
+        <fieldset class="recipe-nutrition-field" aria-describedby="recipe-nutrition-hint">
+          <legend class="form-label">${t('recipes.nutritionLabel')}</legend>
+          <p class="form-hint" id="recipe-nutrition-hint">${t('recipes.nutritionHint')}</p>
+          <div class="recipe-nutrition-fields">
+            ${NUTRIENTS.map((n) => html`<div class="form-group">
+              <label class="form-label" for="recipe-nutrition-${n.key}">${t(n.labelKey)} (${t(n.unitKey)})</label>
+              <input id="recipe-nutrition-${n.key}" class="form-input" type="number" min="0" max="100000" step="any" inputmode="decimal" data-nutrition="${n.key}">
+            </div>`)}
+          </div>
+        </fieldset>
         <div class="form-group">
           <label class="form-label" for="recipe-notes">${t('recipes.notesLabel')}</label>
           <textarea id="recipe-notes" class="form-input" rows="3" placeholder="${t('recipes.notesPlaceholder')}"></textarea>
@@ -124,7 +136,7 @@ export function openRecipeModal(mode: string, recipe: Recipe | null = null) {
           <label class="form-label" for="recipe-url">${t('recipes.urlLabel')}</label>
           <input id="recipe-url" class="form-input" type="url" placeholder="${t('recipes.urlPlaceholder')}">
         </div>`,
-        { open: isEdit && (!!recipe!.notes || !!recipe!.recipe_url), hint: t('recipes.moreDetailsHint') })}
+        { open: isEdit && (!!recipe!.notes || !!recipe!.recipe_url || statedNutrients(recipe!).length > 0), hint: t('recipes.moreDetailsHint') })}
       ${recipeModalFooter(isEdit, recipe)}
     `),
     onSave(panel) {
@@ -133,6 +145,10 @@ export function openRecipeModal(mode: string, recipe: Recipe | null = null) {
       panel.querySelector('#recipe-notes').value = isEdit && recipe!.notes ? recipe!.notes : '';
       panel.querySelector('#recipe-url').value = isEdit && recipe!.recipe_url ? recipe!.recipe_url : '';
       panel.querySelector('#recipe-servings').value = isEdit && recipe!.servings ? String(recipe!.servings) : '';
+      // `??`, nicht `||`: eine gespeicherte 0 steht als 0 im Feld (#1327).
+      panel.querySelectorAll('[data-nutrition]').forEach((field: HTMLInputElement) => {
+        field.value = String((isEdit ? recipe![`nutrition_${field.dataset.nutrition}`] : null) ?? '');
+      });
 
       /* BILD (#1059, Schritt 2) - dasselbe Vorgehen wie beim Gegenstandsfoto:
        * Auswahl, Zuschnitt und Groessenpruefung macht `pickCroppedImage`.
@@ -282,6 +298,21 @@ export async function saveRecipe(panel: HTMLElement & { _bildStand?: () => strin
     return;
   }
 
+  // Werte je Portion (#1327): leer heisst `null` ("nicht angegeben"), 0 bleibt 0.
+  const nutrition: Record<string, number | null> = {};
+  for (const field of panel.querySelectorAll<HTMLInputElement>('[data-nutrition]')) {
+    const raw = field.value.trim();
+    const value = raw === '' ? null : Number(raw);
+    // Ein Zahlenfeld mit unlesbarem Text liest sich als leer - `badInput`
+    // haelt das davon ab, einen gespeicherten Wert still zu loeschen.
+    if (field.validity.badInput || (value !== null && !(value >= 0 && value <= 100000))) {
+      field.closest('details')?.setAttribute('open', '');
+      reportFieldError(field, t('recipes.nutritionInvalid'));
+      return;
+    }
+    nutrition[`nutrition_${field.dataset.nutrition}`] = value;
+  }
+
   const ingredients: RecipeIngredient[] = [];
   panel.querySelectorAll<HTMLElement>('.ingredient-row').forEach((row) => {
     const name = row.querySelector<HTMLInputElement>('.ingredient-row__name')?.value.trim() || '';
@@ -301,11 +332,11 @@ export async function saveRecipe(panel: HTMLElement & { _bildStand?: () => strin
   try {
     let createdId: number | null = null;
     if (mode === 'create') {
-      const res = await api.post('/recipes', { title, notes, preparation, recipe_url, meal_types, servings, ingredients, ...bildFeld });
+      const res = await api.post('/recipes', { title, notes, preparation, recipe_url, meal_types, servings, ingredients, ...nutrition, ...bildFeld });
       state.recipes.push(res.data);
       createdId = res.data?.id ?? null;
     } else {
-      const res = await api.put(`/recipes/${recipe!.id}`, { title, notes, preparation, recipe_url, meal_types, servings, ingredients, ...bildFeld });
+      const res = await api.put(`/recipes/${recipe!.id}`, { title, notes, preparation, recipe_url, meal_types, servings, ingredients, ...nutrition, ...bildFeld });
       // Neue Portionen: die Wahl des Steppers beginnt wieder bei der gespeicherten Zahl.
       state.servingsChoice.delete(recipe!.id);
       const idx = state.recipes.findIndex((r) => r.id === recipe!.id);
