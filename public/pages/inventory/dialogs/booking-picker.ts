@@ -14,7 +14,10 @@ import { formatMoney } from '/utils/money.ts';
 import { attachOverlay } from '/utils/overlay-history.ts';
 import { inertOutside } from '/utils/background-inert.ts';
 import { inventoryState } from '../state.ts';
-import { currentMonthStr, ROLES, roleLabel, formatMonthLabel, addMonths } from '../common.ts';
+import { budgetPeriod, budgetMonthOf } from '/shared/budget-period.ts';
+import { todayKey } from '/shared/date.ts';
+import { formatDayMonth } from '/i18n.js';
+import { ROLES, roleLabel, formatMonthLabel, addMonths } from '../common.ts';
 import type { BudgetEntry, InventoryItem, PickedBooking } from '../types.ts';
 
 /** One line of the picker: a muted status sentence. */
@@ -36,7 +39,8 @@ function pickerStatus(text: string): Markup {
 // --------------------------------------------------------
 export function openBookingPicker(panel: HTMLElement, { initialMonth, includeRole = false }: { initialMonth?: string; includeRole?: boolean } = {}): Promise<PickedBooking | null> {
   return new Promise<PickedBooking | null>((resolve) => {
-    let month = initialMonth || currentMonthStr();
+    const startDay = inventoryState._budgetMonthStart;
+    let month = initialMonth || budgetMonthOf(todayKey(), startDay);
     let entries: BudgetEntry[] = [];
     let picked: BudgetEntry | null = null;
 
@@ -103,7 +107,10 @@ export function openBookingPicker(panel: HTMLElement, { initialMonth, includeRol
     attachOverlay(overlay, () => close(null));
 
     const renderList = () => {
-      monthEl.textContent = formatMonthLabel(month);
+      const { from, end } = budgetPeriod(month, startDay);
+      monthEl.textContent = startDay === 1
+        ? formatMonthLabel(month)
+        : `${formatMonthLabel(month)} (${formatDayMonth(from)} - ${formatDayMonth(end)})`;
       if (!entries.length) {
         draw(listEl, pickerStatus(t('inventory.noBookingsThisMonth')));
         return;

@@ -7,6 +7,7 @@ import { html, nothing } from 'lit-html';
 import { getNumberFormat, t } from '/i18n.js';
 import { todayKey } from '/shared/date.ts';
 import { state } from '../state.ts';
+import { budgetMonthOf, budgetPeriod } from '/shared/budget-period.ts';
 import type { AmountBucket, Subscription } from '../types.ts';
 import { categoryLabel, money, paymentMethodLabel } from '../common.ts';
 import { addCycleDate, addMonths, monthKey, monthLabel, subscriptionEndBoundary } from '../dates.ts';
@@ -46,20 +47,25 @@ function dueAmount(subscription: Subscription) {
 }
 
 function renewalForecast() {
-  const today = new Date(`${todayKey()}T00:00:00`);
-  const start = new Date(today.getFullYear(), today.getMonth(), 1);
+  const startDay = state.budgetMonthStart;
+  const day = (key: string) => new Date(`${key}T00:00:00`);
+  // Six budget months from the running one, counted on their first days (#2063).
+  const [year, month] = budgetMonthOf(todayKey(), startDay).split('-').map(Number);
+  const first = new Date(year, month - 1, 1);
   const months = Array.from({ length: 6 }, (_, index) => {
-    const date = addMonths(start, index);
-    return { key: monthKey(date), label: monthLabel(monthKey(date)), amount: 0 };
+    const key = monthKey(addMonths(first, index));
+    return { key, label: monthLabel(key), amount: 0 };
   });
+  const start = day(budgetPeriod(months[0].key, startDay).from);
   const monthMap = new Map(months.map((row) => [row.key, row]));
-  const end = addMonths(start, months.length);
+  const end = day(budgetPeriod(monthKey(addMonths(first, months.length)), startDay).from);
   for (const subscription of state.subscriptions.filter((row) => row.enabled)) {
     const boundary = subscriptionEndBoundary(subscription);
     let due = new Date(`${subscription.next_payment_date}T00:00:00`);
     while (due < start) due = addCycleDate(due, subscription.billing_cycle, subscription.cycle_interval || 1);
     while (due < end && (!boundary || due <= boundary)) {
-      const row = monthMap.get(monthKey(due));
+      const dueKey = `${monthKey(due)}-${String(due.getDate()).padStart(2, '0')}`;
+      const row = monthMap.get(budgetMonthOf(dueKey, startDay));
       if (row) row.amount += dueAmount(subscription);
       due = addCycleDate(due, subscription.billing_cycle, subscription.cycle_interval || 1);
     }

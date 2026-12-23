@@ -17,7 +17,7 @@ import { safeUrl } from '/utils/safe-url.ts';
 import { draw, foreign, foreignSvg } from '/utils/lit-draw.ts';
 import type { Markup } from '/utils/lit-draw.ts';
 import { optionalAttr } from './attrs.ts';
-import { trendTemplate } from './format.ts';
+import { trendTemplate, monthOfDay } from './format.ts';
 
 interface ChartGeo {
   readonly W: number;
@@ -314,9 +314,9 @@ function categoryAmounts(byCategory: StatsCategory[] | null | undefined, kind: s
 // Der Vorzeitraum als Text: „August 2026", „2025" oder „01.09. - 07.09.".
 function previousPeriodLabel(prev: StatsData | null | undefined): string {
   if (!prev?.from) return '';
-  if (view.range === 'year') return prev.from.slice(0, 4);
+  if (view.range === 'year') return monthOfDay(prev.from).slice(0, 4);
   if (view.range === 'month') {
-    const [y, m] = prev.from.split('-').map(Number);
+    const [y, m] = monthOfDay(prev.from).split('-').map(Number);
     return new Intl.DateTimeFormat(getLocale(), { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
   }
   return dateRangeText(prev.from, prev.to);

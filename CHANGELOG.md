@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **The budget month can start on payday** (#2063). An admin can set the day the month starts on
+  (Settings, Budget). With day 27, "October" runs from 27 September to 26 October; with day 6, from
+  6 October to 5 November. The list, summary, plan, statistics, export, overview tile and loan due
+  months follow, and the date range stands next to the month. Day 1 stays the default and changes
+  nothing. Changing the day only regroups: no booking or limit is rewritten.
+
 ### Fixed
 - **A confirmed budget payment is no longer doubled or lost** (#3489). Confirming a payment of a
   recurring series with another date left its original day free, and the next look at the month

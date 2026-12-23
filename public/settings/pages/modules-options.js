@@ -1,7 +1,8 @@
 import { t } from '/i18n.js';
-import { settingSwitchRowHtml } from '/settings/components.ts';
+import { settingRowHtml, settingSwitchRowHtml } from '/settings/components.ts';
 import { getPreferences, savePreferences } from '/settings/preferences-cache.ts';
 import { errorSentence } from '/utils/friendly-error.ts';
+import { showToast } from '/utils/toast-show.ts';
 
 /**
  * Modul-Schalter, die vor dem IA-Umbau je ein eigenes Blatt hatten: Budget,
@@ -95,6 +96,14 @@ function groupHtml({ titleKey = null, rows, footer }) {
       ${footer}`;
 }
 
+/** The day the budget month starts on (#2063): 1 to 28. @param {number} current */
+function monthStartSelectHtml(current) {
+  const options = Array.from({ length: 28 }, (_, index) => index + 1)
+    .map((day) => `<option value="${day}"${day === current ? ' selected' : ''}>${day}</option>`)
+    .join('');
+  return `<select class="form-input" id="budget-month-start" aria-describedby="budget-month-start-hint">${options}</select>`;
+}
+
 function partHtml(part, preferences, checked) {
   switch (part) {
     case 'budget':
@@ -103,8 +112,13 @@ function partHtml(part, preferences, checked) {
           label: t('settings.budgetModePersonalLabel'),
           checked: checked.get('budget-mode-personal'),
           attrs: { id: 'budget-mode-personal', 'aria-describedby': 'budget-mode-hint' },
+        }) + settingRowHtml({
+          label: t('settings.budgetMonthStartLabel'),
+          labelFor: 'budget-month-start',
+          control: monthStartSelectHtml(preferences.budget_month_start ?? 1),
         }),
         footer: `
+      <p class="form-hint settings-group__footer" id="budget-month-start-hint">${t('settings.budgetMonthStartHint')}</p>
       <p class="form-hint settings-group__footer" id="budget-mode-hint">${t('settings.budgetModeHint')}</p>
       <p class="form-hint settings-group__footer">
         ${t('settings.currencyMovedHint')}
@@ -180,6 +194,22 @@ function bindEvents(container) {
     if (!window.yuvomi?.navigate) return;
     event.preventDefault();
     window.yuvomi.navigate(APPEARANCE_PATH);
+  });
+
+  const monthStart = container.querySelector('#budget-month-start');
+  let savedMonthStart = monthStart?.value;
+  monthStart?.addEventListener('change', async () => {
+    monthStart.disabled = true;
+    try {
+      await savePreferences({ budget_month_start: Number(monthStart.value) });
+      savedMonthStart = monthStart.value;
+      showToast(t('settings.budgetMonthStartSaved'), 'success');
+    } catch (error) {
+      monthStart.value = savedMonthStart;
+      showToast(errorSentence(error, 'settings.preferenceSaveFailed'), 'danger');
+    } finally {
+      if (monthStart.isConnected) monthStart.disabled = false;
+    }
   });
 
   for (const toggle of TOGGLES) {
