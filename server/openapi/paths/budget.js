@@ -242,7 +242,7 @@ function importPaths() {
           mapping: { type: 'object', description: 'Saved under `header_key` for the next file of this format.' },
           rows: { type: 'array', maxItems: MAX_BUDGET_IMPORT_ROWS, items: { type: 'object' } },
         }, { required: ['rows'], description: 'Rows as `{ line, date (YYYY-MM-DD), amount, title, category?, subcategory?, pending?, key }`. `key` holds the values that make the row the same row on a later import.' }),
-        description: 'Writes plain entries in one transaction. A row that cannot be written is listed in `failed` with `reason` (`date`, `amount`, `title`, `category`, `columns`), the others are written. A row already imported (same `key`, same account when one is given, among the entries the caller can see) is listed in `skipped`; equal rows within one file are all written. Without a category the entry has none.',
+        description: 'Writes plain entries in one transaction. A row that cannot be written is listed in `failed` with `problem` (`date`, `amount`, `title`, `category`, `columns`), the others are written. A row already imported (same `key`, same account when one is given, among the entries the caller can see) is listed in `skipped`; equal rows within one file are all written. Without a category the entry has none.',
         responses: answers(OK),
       }),
     },

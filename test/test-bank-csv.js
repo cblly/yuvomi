@@ -7,7 +7,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   decodeBytes, detectDelimiter, readTable, parseAmount, parseDate, guessDateFormat, guessDecimal,
-  guessMapping, mapRows, missingChoices, mappingFile, readMappingFile, EXPORT_HEADER,
+  guessMapping, mapRows, missingChoices, mappingFile, readMappingFile, EXPORT_HEADER, headerKey, assignColumn, readFile,
+  loadedMapping,
 } from '../public/utils/bank-csv.ts';
 
 const none = () => null;
@@ -44,7 +45,7 @@ test('a quoted field keeps separators, doubled quotes and line breaks', () => {
 test('one broken line costs that line only: a stray comma, a quote that never closes', () => {
   const stray = read('Date,Text,Amount\n2026-01-01,a,1.00\n2026-01-02,b, c,2.00\n2026-01-03,d,3.00\n', { title: 1, amount: 2, decimal: '.', identity: [1] });
   assert.deepEqual(stray.rows.map((r) => r.title), ['a', 'd']);
-  assert.deepEqual(stray.failed.map((f) => [f.line, f.reason]), [[3, 'columns']]);
+  assert.deepEqual(stray.failed.map((f) => [f.line, f.problem]), [[3, 'columns']]);
   const open = read('Date;Text;Amount\n2026-01-01;"a;1,00\n2026-01-02;b;2,00\n2026-01-03;c;3,00\n', { title: 1, amount: 2, decimal: ',', identity: [1] });
   assert.deepEqual(open.rows.map((r) => r.title), ['"a', 'b', 'c']);
   // A later quote inside a text does not close it either.
@@ -91,7 +92,7 @@ test('debit and credit columns', () => {
   const mapping = /** @type {any} */ ({ ...guessMapping(table), amount: null, debit: 2, credit: 3, title: 1, decimal: ',', identity: [0, 1] });
   const { rows, failed } = mapRows(table, mapping, none);
   assert.deepEqual(rows.map((r) => r.amount), [-5, 7.5, -2]);
-  assert.deepEqual(failed.map((f) => f.reason), ['amount', 'amount']);
+  assert.deepEqual(failed.map((f) => f.problem), ['amount', 'amount']);
 });
 
 test('columns are guessed from the values; two money columns are asked for', () => {
@@ -108,7 +109,7 @@ test('the own export needs no choice, and its formula guard comes off', () => {
   const { rows, failed } = mapRows(table, mapping, (v) => (v === 'food' ? 'food' : null));
   assert.equal(rows[0].title, '=1+1 bakery');
   assert.equal(rows[0].pending, true);
-  assert.deepEqual(failed.map((f) => f.reason), ['category']);
+  assert.deepEqual(failed.map((f) => f.problem), ['category']);
 });
 
 test('the fingerprint does not depend on how the same value is written', () => {
@@ -124,4 +125,38 @@ test('a saved mapping file applies to its own header only', () => {
   assert.deepEqual(readMappingFile(file, table.header), mapping);
   assert.equal(readMappingFile(file, ['Other', 'Text', 'Amount']), 'other-format');
   assert.equal(readMappingFile('{', table.header), 'invalid');
+});
+
+test('a saved mapping recognises its own format again; another format is guessed', () => {
+  const text = 'A;B;C;D\n03.04.2026;shop;-1,00;100,00\n';
+  const chosen = { ...guessMapping(readTable(text)), amount: 2, dateFormat: 'dmy', identity: [1] };
+  const saved = [{ header_key: headerKey(['A', 'B', 'C', 'D']), mapping: chosen }];
+  const again = readFile(text, saved);
+  assert.equal(again.recognised, true);
+  assert.deepEqual([again.mapping.amount, again.mapping.dateFormat, again.mapping.identity], [2, 'dmy', [1]]);
+  const other = readFile('E;B;C;D\n03.04.2026;shop;-1,00;100,00\n', saved);
+  assert.equal(other.recognised, false);
+  assert.equal(other.mapping.amount, null);
+});
+
+test('picking a column: one sum column or a pair, and the duplicate fields follow unless picked by hand', () => {
+  const table = readTable('A;B;C;D\n13.01.2026;shop;-1,00;2,00\n');
+  const start = assignColumn(table, guessMapping(table), 'amount', 2);
+  assert.deepEqual(start.identity, [0, 1, 2]);
+  const pair = assignColumn(table, start, 'debit', 3);
+  assert.deepEqual([pair.amount, pair.debit, pair.identity], [null, 3, [0, 1, 3]]);
+  const one = assignColumn(table, pair, 'amount', 2);
+  assert.deepEqual([one.amount, one.debit, one.credit], [2, null, null]);
+  assert.deepEqual(assignColumn(table, { ...start, identity: [1] }, 'amount', 3).identity, [1]);
+});
+
+test('a handed-on mapping brings its separator with it', () => {
+  const text = 'Date;Text;Amount\n2026-01-02;a, b, c;-1,00\n';
+  const table = readTable(text);
+  const file = mappingFile(table.header, guessMapping(table));
+  const loaded = loadedMapping(file, text, readTable(text, ','));
+  assert.equal(typeof loaded === 'string', false);
+  assert.deepEqual(typeof loaded === 'string' ? [] : loaded.table.header, ['Date', 'Text', 'Amount']);
+  assert.equal(loadedMapping('{}', text, table), 'invalid');
+  assert.equal(loadedMapping(file, 'X;Y;Z\n1;2;3\n', readTable('X;Y;Z\n1;2;3\n')), 'other-format');
 });

@@ -82,7 +82,7 @@ test('a row that cannot be written is reported, the others are written', async (
     row({ line: 5, title: '', key: 'k4' }), row({ line: 6, amount: 'x', key: 'k5' }),
   ] });
   assert.equal(res.body.data.imported, 1);
-  assert.deepEqual(res.body.data.failed.map((/** @type {any} */ f) => [f.line, f.reason]), [[3, 'date'], [4, 'category'], [5, 'title'], [6, 'amount']]);
+  assert.deepEqual(res.body.data.failed.map((/** @type {any} */ f) => [f.line, f.problem]), [[3, 'date'], [4, 'category'], [5, 'title'], [6, 'amount']]);
   assert.equal(entries()[0].category, '', 'nothing is assigned where no column was mapped');
 });
 
@@ -136,6 +136,28 @@ test('the mapping is saved under its header and listed', async () => {
   await send({ header_key, mapping: { delimiter: ';', date: 1 }, rows: [row()] });
   const res = await (await fetch(`${base}/import/mappings`)).json();
   assert.deepEqual(res.data, [{ header_key, mapping: { delimiter: ';', date: 1 } }]);
+  // A header row can be a transaction (a file without headings): each person sees their own.
+  actor = B;
+  assert.deepEqual((await (await fetch(`${base}/import/mappings`)).json()).data, []);
+  await send({ header_key, mapping: { delimiter: ',' }, rows: [row({ key: 'k2' })] });
+  actor = A;
+  assert.deepEqual((await (await fetch(`${base}/import/mappings`)).json()).data[0].mapping, { delimiter: ';', date: 1 });
+});
+
+test('a key that is no header row is not saved: the dialog of everyone reading it would fail', async () => {
+  for (const header_key of ['abc', '{}', '[]', '[1]']) await send({ header_key, mapping: { delimiter: ';' }, rows: [row()] });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM budget_import_mappings').get().n, 0);
+});
+
+test('values of the wrong type cost their row, not the request', async () => {
+  const bad = { toString: 1 };
+  const res = await send({ rows: [
+    row({ title: bad }), row({ line: 3, category: bad, key: 'k2' }),
+    row({ line: 4, category: 'food', subcategory: bad, key: 'k3' }), row({ line: 5, key: 'k4' }),
+  ] });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.data.failed.map((/** @type {any} */ f) => [f.line, f.problem]), [[2, 'title'], [3, 'category'], [4, 'category']]);
+  assert.equal(res.body.data.imported, 1);
 });
 
 test('row count is limited, and writing needs budget write access', async () => {

@@ -16,10 +16,10 @@ import type { Markup } from '/utils/lit-draw.ts';
 import { errorSentence } from '/utils/friendly-error.ts';
 import { budgetCategoryLabel } from '/utils/category-labels.ts';
 import {
-  MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, decodeBytes, detectDelimiter, readTable, headerKey, isOwnExport, guessMapping,
-  withGuessedNotation, defaultIdentity, missingChoices, mapRows, mappingFile, readMappingFile, cleanMapping,
+  MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, decodeBytes, headerKey, readFile, loadedMapping, assignColumn, missingChoices,
+  mapRows, mappingFile,
 } from '/utils/bank-csv.ts';
-import type { CsvTable, Delimiter, FailedRow, Mapping } from '/utils/bank-csv.ts';
+import type { ColumnRole, CsvTable, Delimiter, FailedRow, Mapping, SavedMapping } from '/utils/bank-csv.ts';
 import { state, budgetHooks } from '../state.ts';
 import type { BudgetAccount } from '../types.ts';
 import { readOnly } from '../read-only.ts';
@@ -28,12 +28,9 @@ import { categoryLabel, expenseCategories, incomeCategories } from '../categorie
 import { formatAmount, formatEntryDate } from '../format.ts';
 
 const PREVIEW_ROWS = 8;
-const LOG_ROWS = 200;
 /** Below the smallest body limit of the server (2 MiB, utils/upload-limit.js). */
 const MAX_REQUEST_BYTES = 1900 * 1024;
 
-type ColumnRole = 'date' | 'amount' | 'debit' | 'credit' | 'title' | 'category';
-interface SavedMapping { header_key: string; mapping: unknown }
 interface ImportResult { imported: number; skipped: { line: number; title: string }[]; failed: FailedRow[] }
 
 /** A category as a file names it: its key or the name shown here. */
@@ -53,6 +50,11 @@ const REASONS: Record<string, string> = {
   category: 'budget.importReasonCategory',
 };
 
+const LOAD_PROBLEMS = {
+  invalid: 'budget.importMappingInvalid',
+  'other-format': 'budget.importMappingOtherFormat',
+} as const;
+
 const MISSING: Record<string, string> = {
   date: 'budget.dateLabel',
   amount: 'budget.amountLabel',
@@ -65,8 +67,7 @@ const MISSING: Record<string, string> = {
 function logList(lines: { line: number; title: string; reason: string }[]): Markup {
   return html`
     <ul class="budget-import__log">
-      ${lines.slice(0, LOG_ROWS).map((l) => html`<li>${t('budget.importLogLine', { line: l.line, reason: l.reason })}${l.title ? ` - ${l.title}` : ''}</li>`)}
-      ${lines.length > LOG_ROWS ? html`<li>${t('budget.importLogMore', { rest: lines.length - LOG_ROWS })}</li>` : nothing}
+      ${lines.map((l) => html`<li>${t('budget.importLogLine', { line: l.line, reason: l.reason })}${l.title ? ` - ${l.title}` : ''}</li>`)}
     </ul>`;
 }
 
@@ -145,13 +146,13 @@ function preview(table: CsvTable, mapping: Mapping, currency: string): Markup {
         </tr>`)}</tbody>
       </table>
     </div>` : nothing}
-    ${failed.length ? logList(failed.map((f) => ({ line: f.line, title: f.title, reason: t(REASONS[f.reason]) }))) : nothing}`;
+    ${failed.length ? logList(failed.map((f) => ({ line: f.line, title: f.title, reason: t(REASONS[f.problem]) }))) : nothing}`;
 }
 
 function resultView({ imported, skipped, failed }: ImportResult): Markup {
   const lines = [
     ...skipped.map((s) => ({ ...s, reason: t('budget.importReasonDuplicate') })),
-    ...failed.map((f) => ({ line: f.line, title: f.title, reason: t(REASONS[f.reason] ?? REASONS.columns) })),
+    ...failed.map((f) => ({ line: f.line, title: f.title, reason: t(REASONS[f.problem] ?? REASONS.columns) })),
   ].sort((a, b) => a.line - b.line);
   return html`
     <p class="budget-import__summary" role="status" tabindex="-1">${t('budget.importResult', {
@@ -162,17 +163,7 @@ function resultView({ imported, skipped, failed }: ImportResult): Markup {
 
 /** The mapping after one of its controls changed; the separator is a matter of reading the file again. */
 function changedMapping(table: CsvTable, mapping: Mapping, el: HTMLInputElement): Mapping {
-  if (el.dataset.role) {
-    const role = el.dataset.role as ColumnRole;
-    const ownIdentity = mapping.identity.join() !== defaultIdentity(mapping).join();
-    let next = { ...mapping, [role]: el.value === '' ? null : Number(el.value) };
-    // One sum column or a pair, never both.
-    if (el.value !== '' && role === 'amount') next = { ...next, debit: null, credit: null };
-    if (el.value !== '' && (role === 'debit' || role === 'credit')) next.amount = null;
-    if (!ownIdentity) next.identity = [];
-    if (role === 'date') next.dateFormat = '';
-    return withGuessedNotation(table, next);
-  }
+  if (el.dataset.role) return assignColumn(table, mapping, el.dataset.role as ColumnRole, el.value === '' ? null : Number(el.value));
   if (el.dataset.identity) {
     const index = Number(el.dataset.identity);
     const identity = mapping.identity.filter((i) => i !== index);
@@ -180,30 +171,6 @@ function changedMapping(table: CsvTable, mapping: Mapping, el: HTMLInputElement)
     return { ...mapping, identity: identity.sort((a, b) => a - b) };
   }
   return { ...mapping, [el.dataset.choice as string]: el.value };
-}
-
-/** A saved mapping first: a person made it for exactly this header. Otherwise what the file tells. */
-function readFile(text: string, saved: SavedMapping[], delimiter?: Delimiter): { table: CsvTable; mapping: Mapping; recognised: boolean } {
-  for (const entry of delimiter ? [] : saved) {
-    const stored = cleanMapping(entry.mapping, JSON.parse(entry.header_key).length);
-    if (!stored) continue;
-    const table = readTable(text, stored.delimiter);
-    if (headerKey(table.header) === entry.header_key) return { table, mapping: withGuessedNotation(table, stored), recognised: true };
-  }
-  const table = readTable(text, delimiter ?? detectDelimiter(text));
-  return { table, mapping: guessMapping(table), recognised: isOwnExport(table.header) };
-}
-
-/** A mapping somebody handed over, applied to this file, or the key of why it cannot be. */
-function loadedMapping(content: string, text: string, table: CsvTable): { table: CsvTable; mapping: Mapping } | string {
-  // The separator the mapping was made with decides what the header is.
-  let delimiter: Delimiter | undefined;
-  try { delimiter = cleanMapping(JSON.parse(content).mapping, Number.MAX_SAFE_INTEGER)?.delimiter; } catch { /* reported below */ }
-  const other = delimiter ? readTable(text, delimiter) : table;
-  const read = readMappingFile(content, other.header);
-  if (read === 'invalid') return 'budget.importMappingInvalid';
-  if (read === 'other-format') return 'budget.importMappingOtherFormat';
-  return { table: other, mapping: withGuessedNotation(other, read) };
 }
 
 function downloadMapping(header: string[], mapping: Mapping): void {
@@ -315,7 +282,7 @@ function wireImport(panel: HTMLElement, accounts: BudgetAccount[]): void {
       if (!file || file.size > MAX_IMPORT_BYTES) return;
       const loaded = loadedMapping(await file.text(), text, table);
       el.value = '';
-      if (typeof loaded === 'string') { say(t(loaded)); return; }
+      if (typeof loaded === 'string') { say(t(LOAD_PROBLEMS[loaded])); return; }
       ({ table, mapping } = loaded);
       recognised = true;
     } else if (el.dataset.choice === 'delimiter') {

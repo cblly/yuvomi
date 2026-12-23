@@ -11,6 +11,8 @@ type DateFormat = 'iso' | 'dmy' | 'mdy';
 type Decimal = '.' | ',';
 export type Delimiter = ',' | ';' | '\t';
 
+export type ColumnRole = 'date' | 'amount' | 'debit' | 'credit' | 'title' | 'category';
+export interface SavedMapping { header_key: string; mapping: unknown }
 interface CsvRecord { line: number; cells: string[] }
 export interface CsvTable { delimiter: Delimiter; header: string[]; records: CsvRecord[] }
 
@@ -46,7 +48,7 @@ interface ImportRow {
   key: string;
 }
 
-export interface FailedRow { line: number; reason: RowProblem; title: string }
+export interface FailedRow { line: number; problem: RowProblem; title: string }
 
 export const MAX_IMPORT_BYTES = 1024 * 1024;
 export const MAX_IMPORT_ROWS = 3000;
@@ -251,11 +253,11 @@ export function guessDecimal(values: string[]): Decimal | null {
 
 export const EXPORT_HEADER = ['Date', 'Title', 'Amount', 'Category', 'Subcategory', 'Recurring', 'Status', 'Created by'];
 
-export function isOwnExport(header: string[]): boolean {
+function isOwnExport(header: string[]): boolean {
   return headerKey(header) === headerKey(EXPORT_HEADER);
 }
 
-export function emptyMapping(delimiter: Delimiter): Mapping {
+function emptyMapping(delimiter: Delimiter): Mapping {
   return {
     delimiter, date: null, amount: null, debit: null, credit: null, title: null,
     category: null, subcategory: null, status: null, dateFormat: '', decimal: '', identity: [],
@@ -263,7 +265,7 @@ export function emptyMapping(delimiter: Delimiter): Mapping {
 }
 
 /** Date, amount or debit/credit, and description: what a row is recognised by unless chosen otherwise. */
-export function defaultIdentity(m: Mapping): number[] {
+function defaultIdentity(m: Mapping): number[] {
   const columns = [m.date, m.amount, m.debit, m.credit, m.title].filter((c): c is number => c !== null);
   return [...new Set(columns)].sort((a, b) => a - b);
 }
@@ -300,7 +302,7 @@ export function guessMapping(table: CsvTable): Mapping {
 }
 
 /** Fills date format, decimal separator and identity where they are still open. */
-export function withGuessedNotation(table: CsvTable, mapping: Mapping): Mapping {
+function withGuessedNotation(table: CsvTable, mapping: Mapping): Mapping {
   const next = { ...mapping };
   if (!next.dateFormat && next.date !== null) next.dateFormat = guessDateFormat(column(table, next.date)) ?? '';
   if (!next.decimal) {
@@ -357,7 +359,7 @@ export function mapRows(
     // The export puts a quote before text a spreadsheet would run; take it off again.
     const raw = own ? text(m.title).replace(/^'(?=[=+\-@\t\r])/, '') : text(m.title);
     const title = raw.replace(/\s*\n\s*/g, ' ').slice(0, MAX_TITLE_LENGTH).trim();
-    const fail = (reason: RowProblem) => failed.push({ line, reason, title });
+    const fail = (problem: RowProblem) => failed.push({ line, problem, title });
 
     if (cells.length < width || cells.slice(width).some((c) => c.trim() !== '')) { fail('columns'); continue; }
     const date = parseDate(text(m.date), m.dateFormat as DateFormat);
@@ -401,7 +403,7 @@ export function mappingFile(header: string[], mapping: Mapping): string {
 }
 
 /** A mapping from anywhere (file, server) checked against the header it is applied to. */
-export function cleanMapping(value: unknown, width: number): Mapping | null {
+function cleanMapping(value: unknown, width: number): Mapping | null {
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
   const delimiter = DELIMITERS.find((d) => d === v.delimiter);
@@ -423,4 +425,40 @@ export function readMappingFile(text: string, header: string[]): Mapping | 'othe
   if (data?.format !== FILE_FORMAT || !Array.isArray(data.header)) return 'invalid';
   if (headerKey(data.header.map(String)) !== headerKey(header)) return 'other-format';
   return cleanMapping(data.mapping, header.length) ?? 'invalid';
+}
+
+/** A column picked for a role, and what follows from it. */
+export function assignColumn(table: CsvTable, mapping: Mapping, role: ColumnRole, index: number | null): Mapping {
+  const ownIdentity = mapping.identity.join() !== defaultIdentity(mapping).join();
+  const next = { ...mapping, [role]: index };
+  // One sum column or a pair, never both.
+  if (index !== null && role === 'amount') { next.debit = null; next.credit = null; }
+  if (index !== null && (role === 'debit' || role === 'credit')) next.amount = null;
+  // Fields the person picked themselves stay.
+  if (!ownIdentity) next.identity = [];
+  if (role === 'date') next.dateFormat = '';
+  return withGuessedNotation(table, next);
+}
+
+/** A saved mapping first: a person made it for exactly this header. Otherwise what the file tells. */
+export function readFile(text: string, saved: SavedMapping[], delimiter?: Delimiter): { table: CsvTable; mapping: Mapping; recognised: boolean } {
+  for (const entry of delimiter ? [] : saved) {
+    const stored = cleanMapping(entry.mapping, JSON.parse(entry.header_key).length);
+    if (!stored) continue;
+    const table = readTable(text, stored.delimiter);
+    if (headerKey(table.header) === entry.header_key) return { table, mapping: withGuessedNotation(table, stored), recognised: true };
+  }
+  const table = readTable(text, delimiter ?? detectDelimiter(text));
+  return { table, mapping: guessMapping(table), recognised: isOwnExport(table.header) };
+}
+
+/** A mapping somebody handed over, applied to this file, or why it cannot be. */
+export function loadedMapping(content: string, text: string, table: CsvTable): { table: CsvTable; mapping: Mapping } | 'other-format' | 'invalid' {
+  // The separator the mapping was made with decides what the header is.
+  let delimiter: Delimiter | undefined;
+  try { delimiter = cleanMapping(JSON.parse(content).mapping, Number.MAX_SAFE_INTEGER)?.delimiter; } catch { /* reported below */ }
+  const other = delimiter ? readTable(text, delimiter) : table;
+  const read = readMappingFile(content, other.header);
+  if (read === 'invalid' || read === 'other-format') return read;
+  return { table: other, mapping: withGuessedNotation(other, read) };
 }
