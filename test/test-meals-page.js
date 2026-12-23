@@ -14,7 +14,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { withMeals, mealRow } from './meals-harness.js';
+import { withMeals, mealRow, settle } from './meals-harness.js';
 import { sheet, token, px, at, DESKTOP, PHONE } from './css-cascade.js';
 
 /** @typedef {import('./fake-dom.js').FakeElement} FakeEl */
@@ -144,6 +144,47 @@ test('Dialog aus dem Slot: Tag und Mahlzeitart stehen, die Chips sind verdrahtet
     for (const env of [PHONE, DESKTOP]) {
       assert.equal(css.value(add, 'color', { env }), null, 'meals.css faerbt ihn nicht als Modulton-Textlink');
     }
+    assert.equal(panel.querySelector('#modal-delete'), null, 'eine neue Mahlzeit hat nichts zu loeschen');
+    const { mealsHooks } = await import('../public/pages/meals/state.ts');
+    mealsHooks.openMealModal?.({ mode: 'edit', meal: /** @type {any} */ (WEEK[0]), date: MONDAY, mealType: 'lunch' });
+    assert.ok(one(page.openDialog().panel, '#modal-delete').classList.contains('btn--danger-outline'));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The reminder on a planned meal (#1702)
+// ---------------------------------------------------------------------------
+
+test('a card carries the bell only when the caller has a reminder on that meal', async () => {
+  await withMeals({ meals: [{ ...WEEK[0], has_reminder: true }, { ...WEEK[1], has_reminder: false }] }, (page) => {
+    assert.ok(one(page.container, '.meal-card__open[data-meal-id="1"]').closest('.meal-card').querySelector('.meal-card__reminder'));
+    assert.equal(one(page.container, '.meal-card__open[data-meal-id="2"]').closest('.meal-card').querySelector('.meal-card__reminder'), null);
+  });
+});
+
+test('a reminder link loads the week of its meal, not the current one', async () => {
+  await withMeals({ onFirstRequest() { window.location.search = '?open=9&date=2026-10-23'; } }, (page) => {
+    assert.deepEqual(page.asked.filter((p) => p.startsWith('/meals?week=')), ['/meals?week=2026-10-19']);
+  });
+});
+
+test('the dialog shows the stored reminder, and its date follows the meal date by the same days', async () => {
+  const meal = { ...WEEK[0], has_reminder: true };
+  // 07:00 UTC the day before the meal.
+  const stored = { id: 1, remind_at: '2026-10-04T07:00:00', note: 'Thaw the beef' };
+  await withMeals({ meals: [meal], answers: { '/reminders': { data: stored } } }, async (page) => {
+    const { mealsHooks } = await import('../public/pages/meals/state.ts');
+    mealsHooks.openMealModal?.({ mode: 'edit', meal: /** @type {any} */ (meal), date: MONDAY, mealType: 'lunch' });
+    const { panel } = page.openDialog();
+    await settle(20);
+    assert.equal(one(panel, '#meal-reminder-note').value, 'Thaw the beef');
+    const { formatDateInput, parseDateInput } = await import(I18N);
+    const reminderDate = () => parseDateInput(one(panel, '#meal-reminder-date').value);
+    assert.equal(reminderDate(), '2026-10-04');
+    const mealDate = one(panel, '#modal-date');
+    mealDate.value = formatDateInput('2026-10-08');
+    mealDate.dispatchEvent(new Event('change', { bubbles: true }));
+    assert.equal(reminderDate(), '2026-10-07');
   });
 });
 
@@ -236,7 +277,7 @@ test('Kartenaktionen: schmal tragen die Zeichen --icon-lg, und sie sind dauerhaf
 
 test('A4 P1: bei 1440px passen sieben Tage ohne Querscroll in die Hauptspalte (1156px)', async () => {
   await withMeals({ width: 1440, meals: WEEK }, (page) => {
-    const env = at(DESKTOP, { width: 1440 });
+    const env = { ...at(DESKTOP, { width: 1440 }), containers: { 'meals-board': 1156 } };
     const grid = one(page.container, '.week-grid');
     const columns = String(css.value(grid, 'grid-template-columns', { env }));
     const m = /^(\d+(?:\.\d+)?)px repeat\(7, minmax\((\d+(?:\.\d+)?)px, 1fr\)\)$/.exec(columns);

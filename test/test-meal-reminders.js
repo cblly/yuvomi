@@ -1,7 +1,7 @@
 /**
  * Test: planned-meal reminders (#1702)
  * Covers:
- *   1. Migration 0297: foreignKeysOff rebuild preserves existing reminders and
+ *   1. Migration 0301: foreignKeysOff rebuild preserves existing reminders and
  *      notification_deliveries, adds nullable `note`, widens entity_type CHECK
  *      to include 'meal', and installs trg_reminders_meals_ad.
  *   2. API lifecycle (POST/GET/PUT/DELETE/pending/upcoming/dismiss) with
@@ -37,7 +37,7 @@ const { ORIGIN_MODULE } = await import('../server/services/reminder-origins.js')
 const { processDueNotifications } = await import('../server/services/notifications.js');
 const { createNotificationChannelStore } = await import('../server/services/notification-channels.js');
 
-const V297 = MIGRATIONS.find((m) => m.version === 297);
+const V301 = MIGRATIONS.find((m) => m.version === 301);
 
 function buildDb() {
   const database = new Database(':memory:');
@@ -55,14 +55,14 @@ function buildDb() {
   return database;
 }
 
-function buildPreV297Db() {
+function buildPreV301Db() {
   const database = new Database(':memory:');
   database.pragma('foreign_keys = ON');
   database.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY, description TEXT NOT NULL,
     applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')))`);
   for (const m of MIGRATIONS) {
-    if (m.version >= 297) break;
+    if (m.version >= 301) break;
     if (m.foreignKeysOff) database.pragma('foreign_keys = OFF');
     if (typeof m.up === 'function') m.up(database); else database.exec(m.up);
     if (typeof m.afterUp === 'function') m.afterUp(database);
@@ -162,7 +162,7 @@ function makeMeal(database, owner, overrides = {}) {
 }
 
 // --------------------------------------------------------------------------
-// 1. Metadata & Migration 0297
+// 1. Metadata & Migration 0301
 // --------------------------------------------------------------------------
 
 test('VALID_ENTITY_TYPES, SETTABLE_ENTITY_TYPES and ORIGIN_MODULE register meal', () => {
@@ -171,10 +171,10 @@ test('VALID_ENTITY_TYPES, SETTABLE_ENTITY_TYPES and ORIGIN_MODULE register meal'
   assert.equal(ORIGIN_MODULE.meal, 'meals');
 });
 
-test('v297 keeps every reminder, delivery, index and trigger of an existing database and adds the meal ones', () => {
-  assert.ok(V297);
-  assert.equal(V297.foreignKeysOff, true);
-  const database = buildPreV297Db();
+test('v301 keeps every reminder, delivery, index and trigger of an existing database and adds the meal ones', () => {
+  assert.ok(V301);
+  assert.equal(V301.foreignKeysOff, true);
+  const database = buildPreV301Db();
   const user = makeUser(database);
   const other = makeUser(database);
   const taskId = Number(database.prepare(
@@ -203,14 +203,25 @@ test('v297 keeps every reminder, delivery, index and trigger of an existing data
     WHERE type IN ('index', 'trigger') AND sql IS NOT NULL
       AND (tbl_name = 'reminders' OR sql LIKE '%FROM reminders%')
   `).all().map((/** @type {{ name: string, sql: string }} */ r) => [r.name, r.sql.replace(/\s+/g, ' ')]));
-  const before = { rows: rows(), deliveries: deliveries(), objects: objects() };
+  const columns = () => database.prepare('PRAGMA table_info(reminders)').all();
+  const foreignKeys = () => database.prepare('PRAGMA foreign_key_list(reminders)').all();
+  // The origins the CHECK allows, read from the table itself rather than from the route's list.
+  const origins = () => database.prepare(`SELECT sql FROM sqlite_master WHERE name = 'reminders'`).get().sql
+    .match(/entity_type IN \(([^)]*)\)/)[1].split(',').map((/** @type {string} */ v) => v.trim()).sort();
+  const before = { rows: rows(), deliveries: deliveries(), objects: objects(), columns: columns(), foreignKeys: foreignKeys(), origins: origins() };
+  assert.equal(before.rows.length, types.length);
+  assert.equal(before.deliveries.length, types.length);
 
   database.pragma('foreign_keys = OFF');
-  database.exec(V297.up);
+  database.exec(V301.up);
   database.pragma('foreign_keys = ON');
 
   assert.deepEqual(rows(), before.rows);
   assert.deepEqual(deliveries(), before.deliveries);
+  assert.deepEqual(columns().slice(0, -1), before.columns);
+  assert.equal(columns().at(-1).name, 'note');
+  assert.deepEqual(foreignKeys(), before.foreignKeys);
+  assert.deepEqual(origins(), [...before.origins, "'meal'"].sort());
   const after = objects();
   assert.deepEqual([...after.keys()].sort(), [...before.objects.keys(), 'trg_reminders_meals_ad'].sort());
   for (const [name, sql] of before.objects) assert.equal(after.get(name), sql, name);
