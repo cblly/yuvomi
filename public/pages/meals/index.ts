@@ -79,7 +79,9 @@ export async function render(container: HTMLElement, { user: _user }: { user?: {
   // wartet, bis startWeek() den korrekten Wochenanfang gesetzt hat.
   const rest = Promise.all([loadLists(), loadCategories(), loadRecipes(), loadMembers()]);
   const weekBegin = await startWeek(today);
-  await Promise.all([loadWeek(weekBegin), rest]);
+  // A link to one meal (a reminder) names its day: it may be in another week.
+  const linked = new URLSearchParams(window.location.search).get('date');
+  await Promise.all([loadWeek(linked && /^\d{4}-\d{2}-\d{2}$/.test(linked) ? getWeekStartOf(linked) : weekBegin), rest]);
   renderWeekGrid();
   renderRecipeSidebar();
   wireNav();
