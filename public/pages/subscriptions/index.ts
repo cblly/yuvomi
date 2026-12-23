@@ -37,7 +37,7 @@ export { __test } from './test-hooks.ts';
 export { openSubscriptionModal } from './dialogs/subscription.ts';
 export { clearSubscriptionFilters } from './filter-actions.ts';
 
-export async function render(target: HTMLElement, { user, budgetMonthStart = 1 }: { user?: SubscriptionsPageState['user']; budgetMonthStart?: number } = {}) {
+export async function render(target: HTMLElement, { user, budgetMonthStart = state.budgetMonthStart }: { user?: SubscriptionsPageState['user']; budgetMonthStart?: number } = {}) {
   subsState.container = target;
   subsState.pageGeneration += 1;
   const owner = pageOwner();

@@ -2,9 +2,9 @@
  * Part of the budget page; the entry and the order of the layers: budget/index.ts.
  */
 
-import { t, formatMonthYear, formatDayMonth } from '/i18n.js';
+import { t, formatMonthYear } from '/i18n.js';
 import { budgetPeriod, budgetMonthOf } from '/shared/budget-period.ts';
-import { dateText } from '/utils/date-format.ts';
+import { dateText, budgetRangeText, withBudgetRange } from '/utils/date-format.ts';
 import { toLocalDateKey, parseLocalDateKey, addLocalDays, todayKey } from '/shared/date.ts';
 import { formatMoney, formatSignedAmount } from '/utils/money.ts';
 import { fitMetricLeads, trendValence, trendIcon } from '/utils/metric-card.ts';
@@ -123,9 +123,12 @@ export function monthOfDay(dateKey: string): string {
 
 /** The days behind a month's name; '' while it is the calendar month. */
 export function periodRangeText(ym: string): string {
-  if (state.budgetMonthStart === 1) return '';
-  const { from, end } = budgetPeriod(ym, state.budgetMonthStart);
-  return `${formatDayMonth(from)} - ${formatDayMonth(end)}`;
+  return budgetRangeText(ym, state.budgetMonthStart);
+}
+
+/** A budget month named in running text: its name, and its days beside it (#2063). */
+export function formatBudgetMonth(ym: string): string {
+  return withBudgetRange(formatMonthLabel(ym), ym, state.budgetMonthStart);
 }
 
 /** Liegt der ganze Monat nach heute? Dann ist jede seiner Buchungen erwartet. */

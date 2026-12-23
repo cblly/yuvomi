@@ -14,9 +14,9 @@ import { formatMoney } from '/utils/money.ts';
 import { attachOverlay } from '/utils/overlay-history.ts';
 import { inertOutside } from '/utils/background-inert.ts';
 import { inventoryState } from '../state.ts';
-import { budgetPeriod, budgetMonthOf } from '/shared/budget-period.ts';
+import { budgetMonthOf } from '/shared/budget-period.ts';
 import { todayKey } from '/shared/date.ts';
-import { formatDayMonth } from '/i18n.js';
+import { withBudgetRange } from '/utils/date-format.ts';
 import { ROLES, roleLabel, formatMonthLabel, addMonths } from '../common.ts';
 import type { BudgetEntry, InventoryItem, PickedBooking } from '../types.ts';
 
@@ -107,10 +107,7 @@ export function openBookingPicker(panel: HTMLElement, { initialMonth, includeRol
     attachOverlay(overlay, () => close(null));
 
     const renderList = () => {
-      const { from, end } = budgetPeriod(month, startDay);
-      monthEl.textContent = startDay === 1
-        ? formatMonthLabel(month)
-        : `${formatMonthLabel(month)} (${formatDayMonth(from)} - ${formatDayMonth(end)})`;
+      monthEl.textContent = withBudgetRange(formatMonthLabel(month), month, startDay);
       if (!entries.length) {
         draw(listEl, pickerStatus(t('inventory.noBookingsThisMonth')));
         return;

@@ -1485,7 +1485,8 @@ Discussions #1481 and #2039 asked for a month that runs from payday to payday (#
   no month of their own, so they simply apply to the new periods. Month comparisons and past months
   are regrouped. A stored history of start days would be a second definition of the month.
 - **Calendar facts stay calendar facts.** Booking dates, a loan's first month and due day and a
-  subscription's payment date are not rewritten; only the month they are listed under changes.
+  subscription's payment date are not rewritten; only the month they are listed under changes. A loan
+  without a due day is listed under the period that holds the 1st, where its installment is booked.
 
 ### Where the rule lives
 

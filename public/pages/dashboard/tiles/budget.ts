@@ -1,5 +1,6 @@
 import { html, nothing } from 'lit-html';
-import { t, formatDayMonth } from '/i18n.js';
+import { t } from '/i18n.js';
+import { dateRangeText } from '/utils/date-format.ts';
 import { budgetCategoryLabel, formatCurrency } from '../format.ts';
 import { LIST_ROWS_TALL, TILE_PARTS, fillRows, listRowCap, tileSpan } from '../tile-grid.ts';
 import { emptyRouteAction, widgetEmpty, widgetHeader } from '../tile-parts.ts';
@@ -154,7 +155,7 @@ export function renderBudgetWidget(budget: BudgetData | null | undefined, curren
     ${widgetHeader('budget', t('nav.budget'), null, BUDGET_MONTH_ROUTE)}
     <div class="budget-widget">
       <div class="budget-widget__headline">
-        <span>${t('dashboard.monthlyBalance')}${budget?.period ? ` · ${formatDayMonth(budget.period.from)} - ${formatDayMonth(budget.period.to)}` : ''}</span>
+        <span>${t('dashboard.monthlyBalance')}${budget?.period ? ` · ${dateRangeText(budget.period.from, budget.period.to)}` : ''}</span>
         <strong class="budget-widget__balance budget-widget__balance--${balanceTone}">${formatCurrency(balance, currency)}</strong>
       </div>
       ${renderBudgetSavings(budget, balance, income, savingsRate)}
