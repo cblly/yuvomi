@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Import a bank export file into the budget** (#1000). "Import CSV" in the menu of the transaction
+  list reads the file your bank exports, shows it before anything is saved, and lets you say which
+  column is the date, the amount (or debit and credit) and the description. The mapping is remembered
+  for the next file with the same header row and can be saved to a file and handed on. Rows you
+  imported before are skipped, a broken row does not stop the others, and the result names both. An
+  account is optional, categories stay empty unless a column holds them, and the CSV that Yuvomi
+  exports is read back without any choice, as plain entries (not a restore).
+
 ### Fixed
 - **A confirmed budget payment is no longer doubled or lost** (#3489). Confirming a payment of a
   recurring series with another date left its original day free, and the next look at the month

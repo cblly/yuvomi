@@ -664,7 +664,7 @@ test('Nur-lesen: Konten - Bearbeiten weg und gesperrt, Kontoauszug und Archiv-Fi
 
 test('Nur-lesen: jeder schreibende Bedienhaken ohne data-action (WRITE_HOOKS) steht wirklich auf der Seite - und nur mit Schreibrecht', async () => {
   const hooks = String(/** @type {any} */ ((await import('../public/pages/budget/read-only.ts'))).WRITE_HOOKS).split(',').map((s) => s.trim()).sort();
-  assert.deepEqual(hooks, ['#budget-add-account-empty', '#budget-empty-loan', '#budget-manage-categories', '#empty-cta-budget', '[data-edit]'],
+  assert.deepEqual(hooks, ['#budget-add-account-empty', '#budget-empty-loan', '#budget-import-csv', '#budget-manage-categories', '#empty-cta-budget', '[data-edit]'],
     'die Liste selbst: ein Haken, der wegfaellt, waere sonst nur auf der Seite unbewacht');
   /** @type {Set<string>} */
   const seen = new Set();

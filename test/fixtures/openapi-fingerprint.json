@@ -282,6 +282,8 @@
 ["paths /api/v1/budget/summary","a4f5c1ae10356b24ef7e6521292d033e0c2e020b2de6c7b81eb05dc119b07f99"],
 ["paths /api/v1/budget/plans","e7cef5a5b87639f71e116987afb062c7082f9fb5aea92fd71bdd91e9c1e017bf"],
 ["paths /api/v1/budget/plans/{category}","ccd6ed228f4c3c7bdf200bf913d1f3a6f6395667615552541797ae13cb1fd08e"],
+["paths /api/v1/budget/import/mappings","5f4026b67d8317f166598070e051ef51b1da0a798071738ceeea21dd7fdd8e86"],
+["paths /api/v1/budget/import","02fd36996b0bf7163ecad73f9476900ce99b75da5f7749d5a04670be73c196a7"],
 ["paths /api/v1/budget/export","5b7490ff5fb4736b397e8896bcb93cfe3a61e1f4e49a0c919575371d97d3e70d"],
 ["paths /api/v1/budget/meta","b779df914a90b4df58388ab159e31d1ffd1d922123e2772ea1779d49036a0768"],
 ["paths /api/v1/budget/categories","16ac59aab4a2d965d86e7be799fbeea63ba36d478e67e4e531b5e34cdcd602dc"],
