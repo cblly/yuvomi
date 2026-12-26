@@ -222,3 +222,4 @@ recipesHooks.onSplitClick = onSplitClick;
 recipesHooks.openRecipeFromQuery = openRecipeFromQuery;
 
 export { __test } from './test-hooks.ts';
+export { firstRequests } from './data.ts';

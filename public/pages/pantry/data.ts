@@ -10,6 +10,14 @@ import type { PantryShoppingList } from './types.ts';
 // Laden
 // --------------------------------------------------------
 /**
+ * What render() asks before its first await (`loadPantry`); the router asks it at the tap
+ * (utils/early-requests.ts).
+ */
+export function firstRequests(): string[] {
+  return ['/pantry'];
+}
+
+/**
  * Reads the list. Resolves with the number of this load once it is in the
  * state, or null when a newer load was there first and this one was dropped
  * (an unknown batch settles only from a load started after its mark, #3339/7).

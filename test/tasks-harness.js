@@ -118,6 +118,11 @@ export async function renderTasks({
   };
   /** @type {any[]} */
   const opened = [];
+  /** What firstRequests() named, and what render() asked before its first await. */
+  /** @type {string[]} */
+  let first = [];
+  /** @type {string[]} */
+  let atOnce = [];
   const restoreHooks = installGlobals({
     __apiStub: apiStub,
     __openModal: (/** @type {unknown} */ opts) => { opened.push(opts); },
@@ -145,14 +150,18 @@ export async function renderTasks({
     pageState = page.__test.state;
     pageStart ??= structuredClone(pageState);
     Object.assign(pageState, structuredClone(pageStart));
-    await page.render(/** @type {any} */ (container), { user, signal });
+    // As the router does it (utils/early-requests.ts): the list first, then render().
+    first = page.firstRequests(user);
+    const running = page.render(/** @type {any} */ (container), { user, signal });
+    atOnce = asked.slice();
+    await running;
     await rowsDrawn(container);
   } catch (err) {
     undo();
     throw err;
   }
   return {
-    container, doc: s.doc, asked, opened, toasts, stage: s, state: pageState, tasks: page.__test,
+    container, doc: s.doc, asked, first, atOnce, opened, toasts, stage: s, state: pageState, tasks: page.__test,
     /** Wartet, bis die Seite 150 ms lang nichts gefragt hat und kein Abruf mehr laeuft (hoechstens 3 s). */
     async quiet() {
       const until = Date.now() + 3000;

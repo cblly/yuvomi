@@ -129,6 +129,11 @@ export async function renderNotes({
   const controller = new AbortController();
   /** @type {Promise<unknown>} */
   let drawing = Promise.resolve();
+  /** What firstRequests() named, and what render() asked before its first await. */
+  /** @type {string[]} */
+  let first = [];
+  /** @type {string[]} */
+  let atOnce = [];
   const page = await import('../public/pages/notes/index.ts');
   const state = page.__test.state;
   const restore = async () => {
@@ -149,12 +154,15 @@ export async function renderNotes({
   await orCleanUp(restore, async () => {
     setPermissions({ admin: false, modules: { notes: access }, widgets: {}, capabilities });
     state.filterCategoryIds = [...filterCategoryIds];
+    // As the router does it (utils/early-requests.ts): the list first, then render().
+    first = page.firstRequests();
     drawing = page.render(/** @type {any} */ (container), { user: { id: ME, role: 'member' }, signal: controller.signal });
+    atOnce = asked.slice();
     if (!held) await drawing;
     await settle(40);
   });
   return {
-    container, doc: s.doc, asked, bodies, opened, undos, answers, refusals, faded, state, notes: page.__test, signal: controller.signal,
+    container, doc: s.doc, asked, first, atOnce, bodies, opened, undos, answers, refusals, faded, state, notes: page.__test, signal: controller.signal,
     /** Laesst die mit `holdLoad` zurueckgehaltene Liste kommen und wartet, bis die Seite gezeichnet hat. */
     async load() {
       release();

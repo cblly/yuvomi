@@ -116,6 +116,11 @@ export async function renderPantry({
   /** @type {FakeElement[]} */
   const collapsed = [];
   const kitchenTabs = await import('../public/utils/kitchen-tabs.ts');
+  /** What firstRequests() named, and what render() asked before its first await. */
+  /** @type {string[]} */
+  let first = [];
+  /** @type {string[]} */
+  let atOnce = [];
   const restoreHooks = installGlobals({
     __apiStub: { get, post: writer('POST'), patch: writer('PATCH'), put: writer('PUT'), delete: writer('DELETE') },
     __openModal: (/** @type {unknown} */ opts) => { opened.push(opts); },
@@ -150,7 +155,11 @@ export async function renderPantry({
     door = page.__test;
     pageStart ??= structuredClone(door.state);
     Object.assign(door.state, structuredClone(pageStart));
-    await page.render(/** @type {any} */ (container), { user: { id: 1 } });
+    // As the router does it (utils/early-requests.ts): the list first, then render().
+    first = page.firstRequests();
+    const running = page.render(/** @type {any} */ (container), { user: { id: 1 } });
+    atOnce = asked.slice();
+    await running;
     await settle(20);
   } catch (err) {
     restore();
@@ -163,7 +172,7 @@ export async function renderPantry({
     return /** @type {FakeElement} */ (el);
   };
   return {
-    container, doc: s.doc, asked, bodies, opened, toasts, undos, collapsed, state: door.state, door, at, restore,
+    container, doc: s.doc, asked, first, atOnce, bodies, opened, toasts, undos, collapsed, state: door.state, door, at, restore,
     /** Tippt auf das erste Element, das `selector` trifft, und laesst die Seite nachziehen. @param {string} selector */
     async tap(selector) {
       at(selector).click();

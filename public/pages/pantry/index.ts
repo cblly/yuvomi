@@ -200,3 +200,4 @@ function renderLoadError(list: HTMLElement, err: unknown) {
 pantryHooks.renderList = renderList;
 
 export { __test } from './test-hooks.ts';
+export { firstRequests } from './data.ts';

@@ -25,6 +25,8 @@ export type ShellUser = {
 /** What a page module may export; `render` is the one every page has. */
 export interface PageModule {
   render: (container: HTMLElement, context: PageContext) => unknown;
+  /** The API paths render() asks before its first await, asked at the tap (utils/early-requests.ts). */
+  firstRequests?: (user: ShellUser | null) => string[];
   update?: (context: { user: object | null; path: string; query: URLSearchParams; signal: AbortSignal }) => boolean | string | void | Promise<boolean | string | void>;
 }
 

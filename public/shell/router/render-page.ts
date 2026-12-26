@@ -20,6 +20,7 @@ import { swapPage } from '/utils/view-transition.ts';
 import { rememberVisitedPlace } from './search-results.ts';
 import { navCatalog, disableFailedThirdPartyModule } from './nav-items.ts';
 import { isUnreachableFailure, showPageUnreachable } from '/utils/session-unreachable.ts';
+import { askEarly, dropEarly, offerEarly } from '/utils/early-requests.ts';
 import { navigate } from '/shell/navigation.ts';
 import { COMPOSITION_MODES } from '/utils/page-layout.ts';
 import { navModuleAccess } from '/permissions.ts';
@@ -59,10 +60,20 @@ export async function renderPage(route: ShellRoute, previousPath: string | null 
   try {
     const extension = Boolean(route.thirdPartyModule);
     const style = loadPageStyle(extension ? null : route.module, route.style, { extension });
+    const page = importPage(route.page);
     const loading = Promise.all([
-      importPage(route.page),
+      page,
       style.ready,
     ]);
+    // THE DATA IS ASKED AT THE TAP, not after stylesheet and view transition
+    // (utils/early-requests.ts): on a real navigation to a page of the app, as soon as its module
+    // is here. A newer tap drops it.
+    if (previousPath && !extension && route.requiresAuth) {
+      signal?.addEventListener('abort', dropEarly, { once: true });
+      page.then((module) => {
+        if (!signal?.aborted && !accountDocument.isLeft()) askEarly(module.firstRequests?.(routerState.currentUser) ?? []);
+      }).catch(() => { /* asked again by render(), which reports it */ });
+    }
 
     // UEBERHOLT (Critique R19, Nachlese 1b): waehrend Modul und Blatt luden,
     // hat jemand ein anderes Ziel angetippt. Dieses Modul rendert nichts mehr;
@@ -265,8 +276,14 @@ export async function renderPage(route: ShellRoute, previousPath: string | null 
       // statt in Happen (utils/row-fill.ts) - die Zeilen ueber dem Ziel
       // brauchen ihre echte Hoehe. Der synchrone Teil von render() liest es,
       // der Rest nach seinem Daten-await; zurueck nimmt es das Setzen unten.
-      noteRestoringScroll(scrollTarget > 0 || Boolean(portTargets));
-      renderPromise = module.render(target, context);
+      // The answers asked at the tap are within reach of this call of render() only.
+      offerEarly();
+      try {
+        noteRestoringScroll(scrollTarget > 0 || Boolean(portTargets));
+        renderPromise = module.render(target, context);
+      } finally {
+        dropEarly();
+      }
 
       // Schon jetzt umziehen, nicht erst nach den Daten: die meisten Seiten legen
       // ihren FAB im synchronen Teil an, und er soll gar nicht erst im Scrollport
@@ -398,6 +415,8 @@ export async function renderPage(route: ShellRoute, previousPath: string | null 
       });
     }
   } finally {
+    // What no render() took (the page never drew) is gone.
+    dropEarly();
     // Die Uebergabe gilt der Seite, die DIESER Start zeichnet (utils/start-handoff.ts).
     startHandoff.expirePage();
   }

@@ -309,6 +309,29 @@ export async function switchList(listId: number, container: HTMLElement) {
   renderListContent(container);
   shopHooks.wireListContentEvents!(container);
 }
+
+/** `?list=` of the address, or null. */
+function listFromAddress(): number | null {
+  return parseInt(new URLSearchParams(window.location.search).get('list')!, 10) || null;
+}
+
+/** The list whose items are worth asking for before `/shopping` has named the lists. */
+function likelyListId(userId: number | null) {
+  return listFromAddress() ?? state.lists[0]?.id ?? rememberedFirstList(userId);
+}
+
+/**
+ * What the page build asks before its first await (`loadPageData`); the router asks it at the tap
+ * (utils/early-requests.ts). test:early-requests holds the two together.
+ */
+export function firstRequests(user?: { id?: number | null } | null): string[] {
+  const listId = likelyListId(user?.id ?? null);
+  return [
+    ...(listId ? [`/shopping/${listId}/items`] : []),
+    '/shopping/categories', '/shopping/stores', '/preferences', '/shopping',
+  ];
+}
+
 /**
  * Die Daten des Seitenaufbaus: Kategorien, Laeden samt Waehrung und Listen
  * nebeneinander, die Artikel der gewaehlten Liste - und, wenn deren Id schon
@@ -322,8 +345,8 @@ export async function loadPageData() {
     // loadCategories() und loadLists() fangen selbst; der äußere catch ist das
     // Netz für alles Unerwartete und bildet es auf denselben Fehlerzustand ab,
     // statt die Ausnahme in den globalen Fehlerbildschirm laufen zu lassen.
-    const listParam = parseInt(new URLSearchParams(window.location.search).get('list')!, 10) || null;
-    const prefetched = prefetchItems(listParam ?? state.lists[0]?.id ?? rememberedFirstList(state.currentUserId));
+    const listParam = listFromAddress();
+    const prefetched = prefetchItems(likelyListId(state.currentUserId));
     await Promise.all([loadCategories(), loadStores(), loadLists()]);
     if (!state.listsError) rememberFirstList(state.currentUserId, state.lists[0]?.id);
     if (!state.listsError && state.lists.length) {

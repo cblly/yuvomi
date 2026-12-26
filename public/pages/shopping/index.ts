@@ -161,6 +161,7 @@ export async function render(container: HTMLElement, { user, signal: routeSignal
 }
 
 export { __test } from './test-hooks.ts';
+export { firstRequests } from './data.ts';
 
 // The calls from a lower part up into a higher one (state.ts, shopHooks).
 shopHooks.acknowledgeOwnChange = acknowledgeOwnChange;

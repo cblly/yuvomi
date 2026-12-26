@@ -43,6 +43,20 @@ export function mealTypeOptions() {
  * nur eine Liste fehlte (Critique P0, 2026-07-30). Ein Modul, das seine Daten
  * nicht bekommt, darf höchstens sich selbst verlieren.
  */
+/**
+ * What render() asks before its first await (the loaders below and the meal type names); the
+ * router asks it at the tap (utils/early-requests.ts). test:early-requests holds the two together.
+ */
+export function firstRequests(): string[] {
+  return [
+    '/recipes',
+    '/shopping/categories',
+    ...(isModuleDisabled('shopping') ? [] : ['/shopping']),
+    ...(isModuleDisabled('meals') ? [] : ['/meals']),
+    '/preferences',
+  ];
+}
+
 export async function loadRecipes() {
   try {
     const res = await api.get('/recipes');

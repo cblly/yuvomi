@@ -249,31 +249,13 @@ export async function openTaskById(taskId: number | string, { user = null, conta
   });
 }
 
-export async function render(container: HTMLElement, { user, signal }: { user?: any; signal?: AbortSignal | null } = {}) {
-  // Ein Wiederholen, das erst nach dem Wegnavigieren ankommt, baut nichts mehr:
-  // es raeumte sonst unten die Instanz ab, die eine NEUE Aufgaben-Seite schon
-  // eingehaengt hat.
-  if (signal?.aborted) return;
-  taskState.pageSignal = signal ?? null;
-  // Jeder Besuch beginnt mit gedeckelten Spalten (KANBAN_COL_CAP).
-  kanbanColsShown.clear();
-  // Beim Verlassen gehen die Zieh-Instanzen mit (R20): sie hingen in einer
-  // Modulvariablen und hielten ueber ihre Rueckrufe die ganze alte Liste fest.
-  signal?.addEventListener('abort', () => { destroyTaskSortables(); destroyKanbanSortables(); }, { once: true });
-  // Ein Neuaufbau (auch der Wiederholen-Weg des Ladefehlers) haengt die
-  // Detailspalte frisch ein; die alte Instanz gehoert zur alten Wurzel.
-  taskState.taskMd?.destroy();
-  taskState.taskMd = null;
-  taskState.paneTaskSig = null;
-  taskState.paneRepaintDue = false;
+/**
+ * Who looks at which view: everything the first requests depend on, from the account, the address
+ * and the device's saved choices. Running it again changes nothing.
+ */
+function restoreViewState(user: any) {
   state.user = user ?? null;
   state.currentUserId = user?.id ?? null;
-  // Die Auswahl gehoert zum Besuch, nicht zum Modul: die Shell raeumt die
-  // Pille beim Seitenwechsel ab (shell/router/render-page.ts), also faengt auch der Modus neu an.
-  state.bulkSelectMode = false;
-  state.selectedTaskIds.clear();
-  loadCollapsedGroups();
-  loadCollapsedKanbanCols();
   // Die Rolle entscheidet nur darüber, ob ein fremder Kommentar entfernt werden
   // darf (#734) - der Server prüft dieselbe Bedingung noch einmal.
   state.isAdmin = user?.role === 'admin';
@@ -293,6 +275,46 @@ export async function render(container: HTMLElement, { user, signal }: { user?: 
   try { state.showFuture = localStorage.getItem(SHOW_FUTURE_KEY) === '1'; } catch {}
   // „Bis heute faellig" kommt nur aus der Adresse (siehe state.dueToday).
   applyDueTodayFromAddress(window.location.search);
+}
+
+/**
+ * What render() asks before its first await; the router asks it at the tap
+ * (utils/early-requests.ts). test:early-requests holds the two together.
+ */
+export function firstRequests(user: any): string[] {
+  restoreViewState(user);
+  return [
+    `/tasks${taskQuery()}`,
+    '/tasks/meta/options',
+    '/preferences',
+    ...(actingAsDisplay() ? ['/displays/people'] : []),
+  ];
+}
+
+export async function render(container: HTMLElement, { user, signal }: { user?: any; signal?: AbortSignal | null } = {}) {
+  // Ein Wiederholen, das erst nach dem Wegnavigieren ankommt, baut nichts mehr:
+  // es raeumte sonst unten die Instanz ab, die eine NEUE Aufgaben-Seite schon
+  // eingehaengt hat.
+  if (signal?.aborted) return;
+  taskState.pageSignal = signal ?? null;
+  // Jeder Besuch beginnt mit gedeckelten Spalten (KANBAN_COL_CAP).
+  kanbanColsShown.clear();
+  // Beim Verlassen gehen die Zieh-Instanzen mit (R20): sie hingen in einer
+  // Modulvariablen und hielten ueber ihre Rueckrufe die ganze alte Liste fest.
+  signal?.addEventListener('abort', () => { destroyTaskSortables(); destroyKanbanSortables(); }, { once: true });
+  // Ein Neuaufbau (auch der Wiederholen-Weg des Ladefehlers) haengt die
+  // Detailspalte frisch ein; die alte Instanz gehoert zur alten Wurzel.
+  taskState.taskMd?.destroy();
+  taskState.taskMd = null;
+  taskState.paneTaskSig = null;
+  taskState.paneRepaintDue = false;
+  // Die Auswahl gehoert zum Besuch, nicht zum Modul: die Shell raeumt die
+  // Pille beim Seitenwechsel ab (shell/router/render-page.ts), also faengt auch der Modus neu an.
+  state.bulkSelectMode = false;
+  state.selectedTaskIds.clear();
+  loadCollapsedGroups();
+  loadCollapsedKanbanCols();
+  restoreViewState(user);
 
   const isKanban = state.viewMode === 'kanban';
   // Was nur die Aufgabenliste betrifft, blendet `syncViewChrome` gleich nach

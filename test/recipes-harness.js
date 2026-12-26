@@ -182,6 +182,11 @@ export async function renderRecipes({
   const fieldErrors = [];
   // Die ECHTE Kuechen-Leiste (relativ geladen, am Stub des Loaders vorbei).
   const kitchenTabs = await import('../public/utils/kitchen-tabs.ts');
+  /** What firstRequests() named, and what render() asked before its first await. */
+  /** @type {string[]} */
+  let first = [];
+  /** @type {string[]} */
+  let atOnce = [];
   const restoreHooks = installGlobals({
     __renderKitchenTabsBar: kitchenTabs.renderKitchenTabsBar,
     __mountKitchenSearchTrailing: kitchenTabs.mountKitchenSearchTrailing,
@@ -210,13 +215,17 @@ export async function renderRecipes({
     // Ein Loeschen, dessen Frist kein Fall abwartet, verbirgt sein Rezept sonst im naechsten.
     const { _pendingDeleteIds } = await import('../public/pages/recipes/state.ts');
     _pendingDeleteIds.clear();
-    await page.render(/** @type {any} */ (container), { signal: controller.signal });
+    // As the router does it (utils/early-requests.ts): the list first, then render().
+    first = page.firstRequests();
+    const running = page.render(/** @type {any} */ (container), { signal: controller.signal });
+    atOnce = asked.slice();
+    await running;
     await settle();
     return page;
   });
 
   return {
-    container, doc: s.doc, asked, bodies, background, unknown, opened, closed, sheets, docked, fieldErrors, toasts, state, recipes: page.__test,
+    container, doc: s.doc, asked, first, atOnce, bodies, background, unknown, opened, closed, sheets, docked, fieldErrors, toasts, state, recipes: page.__test,
     /** Die Titel der Liste in ihrer Reihenfolge. */
     rows: () => container.querySelectorAll('.recipe-row-item .list-row__name').map((/** @type {FakeElement} */ el) => el.textContent),
     /** Die Detailspalte. */

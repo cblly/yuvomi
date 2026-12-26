@@ -14,6 +14,7 @@ import { adoptDeviceChoices, dropDeviceChoices, endSessionChoices } from '/utils
 import { t } from '/i18n.js';
 import { REFUSAL_MESSAGES } from '/utils/friendly-error.ts';
 import { currentPushFingerprint, SIGN_IN_CHANGE_PATH } from '/utils/push-fingerprint.ts';
+import { takeEarly, dropEarly, writeStarted } from '/utils/early-requests.ts';
 
 const API_BASE = '/api/v1';
 
@@ -33,6 +34,7 @@ let _csrfToken = '';
 
 /** Das angemeldete Konto, sobald eine Antwort es genannt hat (#3311). */
 let _ownUserId: string | null = null;
+let _rights = '';
 const OWN_ACCOUNT_PATH = /^\/auth\/(?:me|login|2fa\/verify|passkeys\/login\/verify)$/;
 
 /**
@@ -75,7 +77,13 @@ function takeBootResponse(url: string | null): Promise<Response> | null {
  * @param options - Fetch-Optionen
  * @returns Geparstes JSON oder wirft einen Fehler
  */
-async function apiFetch(path: string, options: ApiOptions = {}, _retried = false): Promise<any> {
+function apiFetch(path: string, options: ApiOptions = {}): Promise<any> {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(options.method ?? 'GET')) return send(path, options);
+  // A write ends what was asked early (utils/early-requests.ts), and nothing is asked while it runs.
+  return send(path, options).finally(writeStarted());
+}
+
+async function send(path: string, options: ApiOptions, _retried = false): Promise<any> {
   const url = `${API_BASE}${path}`;
 
   const method = options.method ?? 'GET';
@@ -99,6 +107,12 @@ async function apiFetch(path: string, options: ApiOptions = {}, _retried = false
     if (early) {
       const answer = await early.catch(() => null);
       if (answer?.ok) response = answer;
+    }
+    // Asked at the tap for this render (utils/early-requests.ts): a plain GET only. Unlike the
+    // boot answer it is taken as it is, failure included - the page asks once.
+    if (!response && method === 'GET' && !Object.keys(optionHeaders).length && Object.keys(fetchOptions).every((key) => key === 'method')) {
+      const asked = takeEarly(url);
+      if (asked) response = await asked;
     }
     if (!response) {
       const fingerprint = stateChanging && changesOwnSignIn(path) ? await currentPushFingerprint() : undefined;
@@ -142,6 +156,7 @@ async function apiFetch(path: string, options: ApiOptions = {}, _retried = false
       forgetParkedSteps();
       endSessionChoices();
       _ownUserId = null;
+      dropEarly();
       if (quietExpiry) throw expired;
       window.dispatchEvent(new CustomEvent('auth:expired'));
       throw expired;
@@ -171,7 +186,7 @@ async function apiFetch(path: string, options: ApiOptions = {}, _retried = false
     const errorCsrf = response.headers.get('X-CSRF-Token');
     if (errorCsrf) {
       _csrfToken = errorCsrf;
-      return apiFetch(path, options, true);
+      return send(path, options, true);
     }
     // Fallback: /auth/me aufrufen um Token zu erneuern
     const meRes = await fetch(`${API_BASE}/auth/me`, { credentials: 'same-origin', cache: 'no-store' });
@@ -182,7 +197,7 @@ async function apiFetch(path: string, options: ApiOptions = {}, _retried = false
     }
     const meData = await meRes.json().catch(() => null);
     if (meData?.csrfToken) _csrfToken = meData.csrfToken;
-    return apiFetch(path, options, true);
+    return send(path, options, true);
   }
 
   // CSRF-Token aus Response-Header extrahieren (wird bei jeder API-Antwort mitgeliefert)
@@ -470,6 +485,10 @@ const auth = {
   // opts nur fuer den Start des Routers (`quietExpiry`, siehe apiFetch).
   me: async (opts: ApiOptions = {}) => {
     const res = await api.get('/auth/me', opts);
+    // Other module rights than before: what was asked early no longer counts.
+    const rights = JSON.stringify(res?.permissions ?? null);
+    if (rights !== _rights) dropEarly();
+    _rights = rights;
     // Vor der ersten Seite dieser Sitzung (#3588).
     adoptDeviceChoices(res?.user?.id);
     setPermissions(res?.permissions);

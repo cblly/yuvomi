@@ -31,6 +31,14 @@ export { noteName } from './common.ts';
 // The hook of state.ts (notesHooks): the filter row redraws row and grid through it.
 notesHooks.renderNotesAndFilters = renderNotesAndFilters;
 
+/**
+ * What render() asks before its first await; the router asks it at the tap
+ * (utils/early-requests.ts). test:early-requests holds the two together.
+ */
+export function firstRequests(): string[] {
+  return ['/notes', '/notes/categories'];
+}
+
 export async function render(container: HTMLElement, { user, signal }: { user: NotesUser | null; signal?: AbortSignal }) {
   if (signal?.aborted) return;
   state._container = container;

@@ -162,6 +162,11 @@ export async function renderShopping({
   /** @type {unknown[]} */
   const trailing = [];
   const kitchenTabs = await import('../public/utils/kitchen-tabs.ts');
+  /** What firstRequests() named, and what render() asked before its first await. */
+  /** @type {string[]} */
+  let first = [];
+  /** @type {string[]} */
+  let atOnce = [];
   const restoreHooks = installGlobals({
     __apiStub: apiStub,
     __openModal: (/** @type {unknown} */ opts) => { opened.push(opts); },
@@ -200,14 +205,18 @@ export async function renderShopping({
     pageState = page.__test.state;
     pageStart ??= structuredClone(pageState);
     Object.assign(pageState, structuredClone(pageStart));
-    await page.render(/** @type {any} */ (container), { user, signal: route.signal });
+    // As the router does it (utils/early-requests.ts): the list first, then render().
+    first = page.firstRequests(user);
+    const running = page.render(/** @type {any} */ (container), { user, signal: route.signal });
+    atOnce = asked.slice();
+    await running;
     await rowsDrawn(container);
   } catch (err) {
     undo();
     throw err;
   }
   return {
-    container, doc: s.doc, asked, bodies, opened, toasts, undos, confirms, trailing, stage: s, state: pageState, shop: page.__test,
+    container, doc: s.doc, asked, first, atOnce, bodies, opened, toasts, undos, confirms, trailing, stage: s, state: pageState, shop: page.__test,
     /**
      * Tippt auf das erste Element, das `selector` in der Seite trifft (Pflicht), und laesst die Seite nachziehen.
      * @param {string} selector
