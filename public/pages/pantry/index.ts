@@ -22,6 +22,8 @@ import { readOnly } from './common.ts';
 import { loadPantry } from './data.ts';
 import { replayParkedSteps, settleLoaded } from './stock.ts';
 import { renderFilters } from './views/filters.ts';
+import { asView, chooseView } from './view-choice.ts';
+import { api } from '/api.js';
 import { openItemModal } from './dialogs/item.ts';
 import { openLocationManager } from './dialogs/locations.ts';
 import { onListClick } from './events.ts';
@@ -44,6 +46,9 @@ export async function render(container: HTMLElement, { user }: { user?: { id?: u
   // zurück - ein veralteter Link endet nie in einer leeren Liste.
   const linkedFilter = pantryFilterFromSearch(window.location.search);
   if (linkedFilter) state.filter = linkedFilter;
+  // Such a link counts the whole household, so this visit shows All; the
+  // stored view stays. A failed read is All as well.
+  const preferences = linkedFilter ? null : api.get('/preferences').catch(() => null);
 
   // Die Suche IST der Center-Slot (Re-Critique 2026-09-27, D4): Breite und
   // Stelle traegt page-search.css, wie in Dokumenten - kein Wrapper.
@@ -162,12 +167,21 @@ export async function render(container: HTMLElement, { user }: { user?: { id?: u
     renderList();
   });
 
+  list.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLElement>('[data-stock-view]');
+    if (!button) return;
+    chooseView(asView(button.dataset.stockView));
+    renderFilters();
+    renderList();
+  });
   list.addEventListener('click', onListClick);
   // The row menu of a product without batches (its delete) is a popover menu.
   installPopoverMenus(list);
 
   try {
     settleLoaded(await loadPantry());
+    const stored = await preferences;
+    state.view = pantryMod._unsavedView && preferences ? pantryMod._unsavedView : asView(stored?.data?.pantry_view);
   } catch (err) {
     renderLoadError(list, err);
     return;

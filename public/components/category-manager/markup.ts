@@ -82,9 +82,9 @@ function categoryRow(m: CategoryManagerElement, cat: CategoryItem, group: Catego
     <li class="cat-row" data-key="${m._keyOf(cat)}">
       ${rowMark(m, cat)}
       <button type="button" class="cat-row__name" data-action="rename"
-            title="${t('category.renameHint')}">${m._labelResolver(cat)}</button>
+            title="${t('category.renameHint')}">${m._labelResolver(cat)}${choiceNote(m, cat)}</button>
       <div class="cat-row__actions row-actions">
-        ${foreign(rowActionsHtml(m, m._labelResolver(cat), { isFirst, isLast }))}
+        ${foreign(rowActionsHtml(m, m._labelResolver(cat), { isFirst, isLast, row: cat }))}
         ${rowHandle(m._labelResolver(cat), 'cat-row__handle', position, total)}
       </div>
       ${colorStrip(m, cat)}
@@ -102,7 +102,7 @@ function categoryRow(m: CategoryManagerElement, cat: CategoryItem, group: Catego
  * einen Screenreader nur „Loeschen" (Critique A7, Sam), waehrend die Familie
  * nebenan „Alex Johnson loeschen" sagte.
  */
-export function rowActionsHtml(m: CategoryManagerElement, name: string | undefined, { isFirst, isLast, sub = false }: { isFirst: boolean; isLast: boolean; sub?: boolean }): string {
+export function rowActionsHtml(m: CategoryManagerElement, name: string | undefined, { isFirst, isLast, sub = false, row }: { isFirst: boolean; isLast: boolean; sub?: boolean; row?: CategoryItem }): string {
   const prefix = sub ? 'sub-' : '';
   // EIN MEHR-KNOPF STATT VIER ICONS (R19, Critique 2026-10-16; Regel R18 in
   // ignore.md und DESIGN.md: hoechstens zwei sichtbare Zeilenaktionen plus
@@ -119,6 +119,7 @@ export function rowActionsHtml(m: CategoryManagerElement, name: string | undefin
       { action: `${prefix}rename`, icon: 'pencil', label: t('category.renameNamed', { name }) },
       { action: `${prefix}up`, icon: 'chevron-up', label: t('category.moveUpNamed', { name }), disabled: isFirst },
       { action: `${prefix}down`, icon: 'chevron-down', label: t('category.moveDownNamed', { name }), disabled: isLast },
+      ...choiceItems(m, row),
       {
         action: `${prefix}delete`,
         icon: 'trash-2',
@@ -127,6 +128,30 @@ export function rowActionsHtml(m: CategoryManagerElement, name: string | undefin
       },
     ],
   });
+}
+
+/** The choice that applies to this row: none without the field in the server's answer. */
+function choiceOf(m: CategoryManagerElement, row: CategoryItem | undefined) {
+  return m._choice && row && m._choice.field in row ? m._choice : null;
+}
+
+/** The menu entries of the row's choice, the current one checked, set off by separators. */
+function choiceItems(m: CategoryManagerElement, row: CategoryItem | undefined) {
+  const choice = choiceOf(m, row);
+  if (!choice) return [];
+  return [
+    { separator: true },
+    ...choice.options.map((o) => ({ action: `choose:${o.value ?? ''}`, label: t(o.labelKey), checked: (row![choice.field] ?? null) === o.value })),
+    { separator: true },
+  ];
+}
+
+/** The picked value under the row's name; "none" says nothing. */
+function choiceNote(m: CategoryManagerElement, row: CategoryItem): Markup {
+  const choice = choiceOf(m, row);
+  const value = choice ? row[choice.field] : null;
+  const option = value ? choice!.options.find((o) => o.value === value) : undefined;
+  return option ? html`<span class="cat-row__note">${t(option.labelKey)}</span>` : nothing;
 }
 
 /**

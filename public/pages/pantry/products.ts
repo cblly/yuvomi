@@ -10,7 +10,7 @@ import { fuzzyScore, isCloseMatch } from '/utils/fuzzy.ts';
 import { matchesPantryFilter, pantryItemStatus, pantryProductStock, pantryStockStatus } from '/utils/pantry-status.ts';
 import { state, pendingDeletes, pendingProductDeletes } from './state.ts';
 import { withIntent, quantityText, expiryBadge, stockBadge } from './format.ts';
-import type { PantryHold, PantryItem, PantryProduct, PantryBadge, PantryProductEntry, PantryProductSection, PantryStock } from './types.ts';
+import type { PantryHold, PantryItem, PantryView, PantryProduct, PantryBadge, PantryProductEntry, PantryProductSection, PantryStock } from './types.ts';
 
 /**
  * The batches the page shows, with the intent of a step still in its debounce
@@ -28,6 +28,43 @@ export function presentItems(): PantryItem[] {
  */
 export function productStock(): Map<string, PantryStock> {
   return pantryProductStock(presentItems(), state.products) as Map<string, PantryStock>;
+}
+
+// --------------------------------------------------------
+// Food / household view (#1756)
+// --------------------------------------------------------
+
+/** Is any category marked? Without one the page has no view control and lists everything. */
+export function hasViews(): boolean {
+  return state.categories.some((category) => category.kind);
+}
+
+/** The view that applies: the chosen one, or 'all' while nothing is classified. */
+export function activeView(): PantryView {
+  return hasViews() ? state.view : 'all';
+}
+
+/** Does a row of this category belong to the active view? An unclassified one only to 'all'. */
+function inView(category: string): boolean {
+  const view = activeView();
+  return view === 'all' || state.categories.some((c) => c.name === category && c.kind === view);
+}
+
+/**
+ * The batches of the active view. The PRODUCT's category decides for all its
+ * batches, as in the sections of the list: a product is never half food, its
+ * total stays whole, and every status filter shows it in the same view.
+ */
+export function viewItems(): PantryItem[] {
+  const items = presentItems();
+  if (activeView() === 'all') return items;
+  const categories = new Map(state.products.map((p): [number, string] => [p.id, p.category]));
+  return items.filter((item) => inView(categories.get(item.product_id!) || item.category || DEFAULT_CATEGORY_NAME));
+}
+
+/** The products of the active view that are not in their undo window. */
+export function viewProducts(): PantryProduct[] {
+  return state.products.filter((p) => !pendingProductDeletes.has(p.id) && inView(p.category || DEFAULT_CATEGORY_NAME));
 }
 
 // --------------------------------------------------------
@@ -93,7 +130,7 @@ export function visibleItems(): PantryItem[] {
   // Gefiltert wird nach dem, was die Zeile ZEIGT - sonst faellt ein Artikel aus
   // „Fast leer", waehrend die Zeile ihn noch dort zeigt.
   const stock = state.filter === 'low' ? productStock() : null;
-  return presentItems().filter((item) => {
+  return viewItems().filter((item) => {
     // A product deleted with its batches is gone in its undo window (#1448, step 5).
     if (item.product_id != null && pendingProductDeletes.has(item.product_id)) return false;
     // A place chip (#1448) asks "what is in the freezer?": the batches there.
@@ -237,7 +274,7 @@ export function productSections(matching: PantryItem[]): PantryProductSection[] 
  */
 export function lowProducts(hold: PantryHold | null = null): PantryProductEntry[] {
   const search = activeSearch();
-  const matching = presentItems().filter((item) => !search || search.item(item));
+  const matching = viewItems().filter((item) => !search || search.item(item));
   const nameOrder = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
   // A low product has a minimum above 0 (out wins at 0), so the share is defined.
   const share = (p: PantryProductEntry) => (p.stock.out ? 0 : p.stock.total / Number(p.stock.min));
@@ -265,8 +302,7 @@ function productEntries(matching: PantryItem[]): PantryProductEntry[] {
   const known = new Map<string, PantryProduct>(state.products.map((p): [string, PantryProduct] => [`p${p.id}`, p]));
   const search = activeSearch();
   const keys = new Set(matching.map(productKeyOf));
-  for (const p of state.products) {
-    if (pendingProductDeletes.has(p.id)) continue;
+  for (const p of viewProducts()) {
     if (!byProduct.has(`p${p.id}`) && (!search || search.name(p.name))) keys.add(`p${p.id}`);
   }
   // Nor one deleted with its batches, while its undo window runs (step 5).

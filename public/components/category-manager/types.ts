@@ -26,6 +26,16 @@ export interface CategoryItem {
   [field: string]: unknown;
 }
 
+/**
+ * One property of a row that is picked from a short list in its menu (#1756:
+ * food / household). `value: null` is "none"; the row then shows no note.
+ */
+export interface CategoryChoice {
+  field: string;
+  hintKey: string;
+  options: Array<{ value: string | null; labelKey: string }>;
+}
+
 /** Was ein Aufrufer dem Verwalter in `configure()` mitgibt. */
 export interface CategoryManagerOptions {
   basePath: string;
@@ -52,6 +62,8 @@ export interface CategoryManagerOptions {
   deletedKey?: string;
   deleteNamedKey?: string;
   alreadyDeletedReason?: string;
+  /** Offered only for rows whose answer carries `field`: an older server has none. */
+  choice?: CategoryChoice;
   numericKeys?: boolean;
   /** Turns the icon choice on; the icon of an entry that has none. */
   iconFallback?: string;

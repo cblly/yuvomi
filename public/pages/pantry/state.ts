@@ -15,6 +15,7 @@ export const state: PantryPageState = {
   lists: null,
   query: '',
   filter: 'all',
+  view: 'all',
   /** Einmal pro Render eingefroren: sonst könnte ein über Mitternacht offener
    *  Tab Zeilen unterschiedlich bewerten, je nachdem wann sie gezeichnet wurden. */
   todayKey: todayKey(),
@@ -105,6 +106,11 @@ export const pantryMod: PantryModuleState = {
    * Leiste wieder weg und schob den „Alle"-Ausgang aus dem Bild (Critique P1).
    */
   _scrolledFilter: null,
+  /** The writes of the chosen view, one after the other, so the last one wins. */
+  _viewSave: Promise.resolve(),
+  _viewSaveSeq: 0,
+  /** The chosen view while its write is on the way: a new visit reads it instead of the server's. */
+  _unsavedView: null,
   _quantityFlushBound: false,
   /** Whether the `online` listener of bindOnlineRead is bound (#3339/4). */
   _onlineReadBound: false,

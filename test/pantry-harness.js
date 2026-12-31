@@ -33,7 +33,7 @@ const STAMP = '2026-03-09T09:30:00Z';
 export const LOCATIONS = [['Kühlschrank', 'refrigerator'], ['Keller', 'warehouse']]
   .map(([name, icon], i) => ({ id: i + 1, name, icon, sort_order: i, created_at: STAMP }));
 
-const CATEGORIES = [['Milchprodukte', 'milk'], ['Sonstiges', 'shopping-basket']]
+export const CATEGORIES = [['Milchprodukte', 'milk'], ['Sonstiges', 'shopping-basket']]
   .map(([name, icon], i) => ({ id: i + 1, name, icon, sort_order: i, created_at: STAMP }));
 
 /**
@@ -66,6 +66,8 @@ export const productRow = (over = {}) => ({
  *   lists?: Record<string, unknown>[],
  *   search?: string,
  *   now?: string,
+ *   categories?: Record<string, unknown>[],
+ *   preferences?: Record<string, unknown>,
  *   collapse?: Promise<void>,
  * } & StageOptions} PantryRenderOptions
  */
@@ -79,7 +81,7 @@ let pageStart = null;
  */
 export async function renderPantry({
   modules = { pantry: 'write', shopping: 'write', meals: 'write' }, items = [batchRow()], products = [productRow()],
-  lists = [{ id: 7, name: 'Wocheneinkauf' }], search = '', now = '2026-10-08T12:00:00', collapse, ...stageOptions
+  lists = [{ id: 7, name: 'Wocheneinkauf' }], search = '', now = '2026-10-08T12:00:00', categories = CATEGORIES, preferences = {}, collapse, ...stageOptions
 } = {}) {
   /** @type {unknown[][]} */
   const toasts = [];
@@ -101,7 +103,8 @@ export async function renderPantry({
   const bodies = [];
   const get = async (/** @type {string} */ path) => {
     asked.push(path);
-    if (path === '/pantry') return structuredClone({ data: items, products, locations: LOCATIONS, categories: CATEGORIES });
+    if (path === '/pantry') return structuredClone({ data: items, products, locations: LOCATIONS, categories });
+    if (path === '/preferences') return { data: structuredClone(preferences) };
     return { data: path === '/shopping' ? structuredClone(lists) : [] };
   };
   const writer = (/** @type {string} */ method) => async (/** @type {string} */ path, /** @type {unknown} */ body) => {

@@ -49,11 +49,16 @@ export interface PantryLocation {
   [key: string]: any;
 }
 
+/** Which rows the stock page lists (#1756). */
+export type PantryView = 'all' | 'food' | 'household';
+
 /** A shopping category, as the pantry reads them for its sections. */
 interface PantryCategory {
   id: number;
   name: string;
   icon?: string | null;
+  /** The household's food / household mark; null or absent: not classified (#1756). */
+  kind?: 'food' | 'household' | null;
   [key: string]: any;
 }
 
@@ -98,6 +103,8 @@ export interface PantryPageState {
   lists: PantryShoppingList[] | null;
   query: string;
   filter: string;
+  /** The person's chosen view; what applies is activeView(). */
+  view: PantryView;
   todayKey: string;
 }
 
@@ -146,6 +153,9 @@ export interface PantryModuleState {
   _pantryLoadSeq: number;
   _pantryAppliedLoad: number;
   _scrolledFilter: string | null;
+  _viewSave: Promise<unknown>;
+  _viewSaveSeq: number;
+  _unsavedView: PantryView | null;
   _quantityFlushBound: boolean;
   _onlineReadBound: boolean;
   _userId: number | null;

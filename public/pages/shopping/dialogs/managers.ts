@@ -191,6 +191,16 @@ export async function openCategoryManager(container: HTMLElement, { fromDeepLink
         // Eine Kategorie loeschen, die jemand anderes schon geloescht hat: erledigt,
         // kein Fehler - wie beim Artikel (`isAlreadyDeleted`).
         alreadyDeletedReason: 'shopping_category_not_found',
+        // Food / household (#1756): what the stock page's view control reads.
+        choice: {
+          field: 'kind',
+          hintKey: 'shopping.categoryKindHint',
+          options: [
+            { value: null, labelKey: 'shopping.categoryKindNone' },
+            { value: 'food', labelKey: 'pantry.viewFood' },
+            { value: 'household', labelKey: 'pantry.viewHousehold' },
+          ],
+        },
       });
     },
     // onClose traegt nur noch, was wirklich am Schliessen haengt. Kein

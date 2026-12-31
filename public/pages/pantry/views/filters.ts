@@ -4,13 +4,14 @@
 
 import { html, nothing } from 'lit-html';
 import { t } from '/i18n.js';
-import { draw } from '/utils/lit-draw.ts';
+import { draw, elementsOf } from '/utils/lit-draw.ts';
 import { wireScrollFade } from '/utils/scroll-fade.ts';
+import { attachSegmentIndicator } from '/utils/segment-indicator.ts';
 import { locationLabel } from '/utils/pantry-locations.ts';
 import { iconOrFallback } from '/utils/lucide-icons.ts';
 import { PANTRY_FILTERS, pantryFilterCounts } from '/utils/pantry-status.ts';
-import { pantryMod, state, pendingProductDeletes } from '../state.ts';
-import { presentItems } from '../products.ts';
+import { pantryMod, state } from '../state.ts';
+import { presentItems, viewItems, viewProducts, activeView, hasViews } from '../products.ts';
 import type { PantryItem } from '../types.ts';
 
 /**
@@ -41,7 +42,9 @@ export function renderFilters(): { wasReset: boolean } {
     wireScrollFade(bar);
   }
 
-  const shown = presentItems();
+  drawViewControl(bar);
+
+  const shown = viewItems();
   const counts = filterCounts();
   const active = PANTRY_FILTERS.filter((key: string) => counts[key] > 0);
   const places = placeChips(shown);
@@ -126,9 +129,32 @@ export function placeChips(items: PantryItem[]): Array<{ id: string; label: stri
  * its row: its batches no longer count, so it would pass for empty (#3815).
  */
 export function filterCounts(): Record<string, number> {
-  return pantryFilterCounts(
-    presentItems(),
-    state.todayKey,
-    state.products.filter((p) => !pendingProductDeletes.has(p.id)),
-  );
+  return pantryFilterCounts(viewItems(), state.todayKey, viewProducts());
+}
+
+export const VIEW_LABEL_KEYS = { all: 'pantry.filterAll', food: 'pantry.viewFood', household: 'pantry.viewHousehold' } as const;
+
+/**
+ * All / Food / Household, above the status chips (#1756). It is there only
+ * while a category is classified; without one the page is the page without it.
+ */
+function drawViewControl(chips: HTMLElement) {
+  const list = chips.parentElement;
+  if (!list) return;
+  let row = list.querySelector<HTMLElement>(':scope > #pantry-view');
+  // Nothing to choose between without a mark, or without anything in stock.
+  if (!hasViews() || (!presentItems().length && !state.products.length)) {
+    row?.remove();
+    return;
+  }
+  if (!row) {
+    [row] = elementsOf(html`<div class="pantry-view" id="pantry-view"><div class="segmented" role="group" aria-label="${t('pantry.viewLabel')}"></div></div>`, list.ownerDocument) as HTMLElement[];
+    list.insertBefore(row, chips);
+  }
+  const current = activeView();
+  draw(row.querySelector<HTMLElement>('.segmented')!, html`${(['all', 'food', 'household'] as const).map((view) => html`
+    <button type="button" class="segmented__item${view === current ? ' is-active' : ''}"
+            data-stock-view="${view}" aria-pressed="${view === current ? 'true' : 'false'}">${t(VIEW_LABEL_KEYS[view])}</button>`)}`);
+  // Once per control: it hands back the indicator it already has.
+  attachSegmentIndicator(row.querySelector<HTMLElement>('.segmented')!, { itemSelector: '.segmented__item' });
 }

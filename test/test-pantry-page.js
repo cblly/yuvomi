@@ -13,7 +13,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { setPermissions } from '../public/permissions.ts';
-import { withPantry, batchRow, productRow } from './pantry-harness.js';
+import { withPantry, batchRow, productRow, CATEGORIES } from './pantry-harness.js';
 import { settle, until } from './overview-harness/stage.js';
 import { sheet, elementOf, hasState, token, at, PHONE, DESKTOP } from './css-cascade.js';
 
@@ -819,5 +819,107 @@ test('#2883: a read-only member sees the purchase date and cannot edit it', asyn
     assert.match(body.textContent, /pantry\.purchasedLabel/);
     assert.match(body.textContent, /03\.10\.2026|10\/03\/2026|2026-10-03|3\.10\./);
     assert.ok(!body.querySelector('#pantry-purchased'));
+  });
+});
+
+/** Milk is food, "Other" is household, nothing else is classified. */
+const CLASSIFIED = CATEGORIES.map((c) => ({ ...c, kind: c.name === 'Milchprodukte' ? 'food' : 'household' }));
+const HOUSEHOLD_ONLY = CATEGORIES.map((c) => ({ ...c, kind: c.name === 'Sonstiges' ? 'household' : null }));
+const VIEW = '#pantry-view';
+const viewButton = (/** @type {string} */ view) => `${VIEW} [data-stock-view="${view}"]`;
+const chip = (/** @type {any} */ page, /** @type {string} */ id) => page.container.querySelector(`[data-filter="${id}"] .filter-chip__count`)?.textContent;
+
+test('#1756: with nothing classified there is no view control, also with a remembered view', async () => {
+  await withPantry({ ...FULL, preferences: { pantry_view: 'household' } }, (page) => {
+    assert.ok(!page.container.querySelector(VIEW));
+    assert.ok(page.container.querySelector(MILK), 'all rows are listed');
+    assert.ok(page.container.querySelector('.pantry-row[data-id="3"]'));
+  });
+  await withPantry({ items: [], products: [], categories: CLASSIFIED }, (page) => {
+    assert.ok(!page.container.querySelector(VIEW), 'nor with nothing in stock');
+  });
+});
+
+test('#1756: Food and Household list the rows of their categories, an unclassified row only All', async () => {
+  const items = [...ITEMS, batchRow({ id: 5, name: 'Kite', category: 'Unclassified', product_id: 5 })];
+  const products = [...PRODUCTS, productRow({ id: 5, name: 'Kite', category: 'Unclassified' })];
+  await withPantry({ items, products, categories: CLASSIFIED }, async (page) => {
+    const names = () => page.container.querySelectorAll('.list-group__title span:not(.list-group__count)').map((/** @type {any} */ el) => el.textContent);
+    assert.equal(names().length, 3, 'All: three category sections');
+    await page.tap(viewButton('food'));
+    assert.ok(page.container.querySelector(MILK));
+    assert.ok(!page.container.querySelector('.pantry-row[data-id="3"]'));
+    assert.ok(!page.container.querySelector('.pantry-row[data-id="5"]'));
+    await page.tap(viewButton('household'));
+    assert.ok(!page.container.querySelector(MILK));
+    assert.ok(page.container.querySelector('.pantry-row[data-id="3"]'));
+    assert.ok(!page.container.querySelector('.pantry-row[data-id="5"]'));
+    assert.equal(page.at(viewButton('household')).getAttribute('aria-pressed'), 'true');
+    assert.equal(page.at(viewButton('all')).getAttribute('aria-pressed'), 'false');
+  });
+});
+
+test('#1756: the status filters count and list within the view', async () => {
+  const products = [...PRODUCTS, productRow({ id: 4, name: 'Salz', category: 'Sonstiges', min_quantity: 3, total_quantity: 1 })];
+  const items = [...ITEMS, batchRow({ id: 4, name: 'Salz', category: 'Sonstiges', product_id: 4, quantity: 1, min_quantity: 3, expires_on: '2026-10-09' })];
+  await withPantry({ items, products, categories: CLASSIFIED }, async (page) => {
+    assert.equal(chip(page, 'low'), '2', 'All: milk and salt');
+    assert.equal(chip(page, 'soon'), '2');
+    await page.tap(viewButton('household'));
+    assert.equal(chip(page, 'low'), '1');
+    assert.equal(chip(page, 'soon'), '1');
+    assert.equal(chip(page, 'place:1'), '1');
+    await page.tap('[data-filter="low"]');
+    assert.ok(page.container.querySelector('.pantry-row[data-id="4"]'));
+    assert.ok(!page.container.querySelector(MILK));
+    await page.tap('#bulk-pill-layer .list-bulkbar__action');
+    assert.deepEqual(page.bodies.at(-1)?.[2].items, [{ pantry_item_id: 4, quantity: page.bodies.at(-1)?.[2].items[0].quantity }], 'the bulk action takes the view');
+    await page.tap(viewButton('food'));
+    assert.ok(page.container.querySelector(MILK), 'the status filter stays and narrows the other view');
+  });
+});
+
+test('#1756: a product is in one view, by its category, whatever its batches say', async () => {
+  const items = [batchRow({ id: 1, expires_on: '2026-10-09' }), batchRow({ id: 2, category: 'Sonstiges', expires_on: '2026-10-09' })];
+  await withPantry({ items, products: [productRow({ id: 1, batch_count: 2 })], categories: CLASSIFIED }, async (page) => {
+    await page.tap(viewButton('food'));
+    assert.equal(chip(page, 'soon'), '2');
+    await page.tap('[data-filter="soon"]');
+    assert.equal(page.container.querySelectorAll('.pantry-row').length, 2);
+    await page.tap(viewButton('household'));
+    assert.equal(page.container.querySelectorAll('.pantry-row').length, 0);
+  });
+});
+
+test('#1756: the chosen view is saved for the person and applied on the next visit', async () => {
+  await withPantry({ ...FULL, categories: CLASSIFIED }, async (page) => {
+    await page.tap(viewButton('household'));
+    assert.deepEqual(page.bodies, [['PUT', '/preferences', { pantry_view: 'household' }]]);
+  });
+  await withPantry({ ...FULL, categories: CLASSIFIED, preferences: { pantry_view: 'household' } }, (page) => {
+    assert.equal(page.at(viewButton('household')).getAttribute('aria-pressed'), 'true');
+    assert.ok(!page.container.querySelector(MILK));
+    assert.deepEqual(page.bodies, [], 'a visit writes nothing');
+  });
+});
+
+test('#1756: an empty view keeps the control and offers the way back to All', async () => {
+  await withPantry({ ...FULL, categories: CATEGORIES.map((c) => ({ ...c, kind: c.name === 'Sonstiges' ? 'food' : null })), preferences: { pantry_view: 'household' } }, async (page) => {
+    assert.ok(page.container.querySelector(VIEW));
+    assert.equal(page.container.querySelectorAll('.pantry-row').length, 0);
+    await page.tap('.empty-state button');
+    assert.ok(page.container.querySelector(MILK));
+    assert.equal(page.at(viewButton('all')).getAttribute('aria-pressed'), 'true');
+  });
+  await withPantry({ ...FULL, categories: HOUSEHOLD_ONLY, preferences: { pantry_view: 'food' } }, (page) => {
+    assert.ok(page.container.querySelector(VIEW), 'something is still classified');
+  });
+});
+
+test('#1756: a dashboard link to a status filter shows All, without forgetting the view', async () => {
+  await withPantry({ ...FULL, categories: CLASSIFIED, preferences: { pantry_view: 'household' }, search: '?filter=soon' }, (page) => {
+    assert.equal(page.at(viewButton('all')).getAttribute('aria-pressed'), 'true');
+    assert.ok(page.container.querySelector('.pantry-row[data-id="2"]'), 'the milk the tile counted');
+    assert.deepEqual(page.bodies, []);
   });
 });

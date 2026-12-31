@@ -52,6 +52,26 @@
  *
  * Die Mindesthoehe, die die Reihe im Grid-Port braucht, traegt der Baustein
  * selbst (`.page-chip-row`, layout.css). */
+/* All / Food / Household (#1756), only there while a category is classified.
+ * Like the chip row it belongs to the first group, not between two. */
+.pantry-view {
+  margin-block-end: calc(var(--space-2) - var(--space-5));
+}
+
+.pantry-view .segmented {
+  display: flex;
+  max-width: 24rem;
+}
+
+/* With the chip row the port has no top padding of its own (below). */
+.pantry-list:has(> .pantry-filters:not([hidden])) > .pantry-view {
+  padding-block-start: var(--space-3);
+}
+
+.pantry-view .segmented__item {
+  flex: 1;
+}
+
 .pantry-filters {
   /* Die Reihe gehoert zur ersten Gruppe, nicht zwischen zwei: statt des
    * Gruppen-Abstands des Ports (--space-5, .list-scroller in list-row.css)

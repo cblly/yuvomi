@@ -66,6 +66,26 @@ function paintMark(m: CategoryManagerElement, key: string, color: string | null 
   else mark.style.removeProperty('--seal-accent');
 }
 
+/** The row's pick from its menu (#1756). Only the picked field is sent. */
+export async function chooseValue(m: CategoryManagerElement, key: string, value: string | null): Promise<void> {
+  const choice = m._choice;
+  const cat = m._cats.find((c) => m._keyOf(c) === key);
+  if (!choice || !cat || (cat[choice.field] ?? null) === value) return;
+  try {
+    const res = await api.put(`${m._basePath}/${encodeURIComponent(key)}`, { [choice.field]: value });
+    const idx = m._cats.findIndex((c) => m._keyOf(c) === key);
+    if (idx >= 0) m._cats[idx] = res.data;
+    m._renderGroup(m._groupOf(cat));
+    // The row is drawn anew: the focus goes back to its menu button.
+    m.querySelector<HTMLElement>(`.cat-row[data-key="${CSS.escape(key)}"] .row-action--more`)?.focus();
+    const option = choice.options.find((o) => o.value === value);
+    if (option) m._announce(`${m._labelResolver(cat)}: ${t(option.labelKey)}`);
+    m._notifyChanged();
+  } catch (err) {
+    m._fail(err as CategoryError);
+  }
+}
+
 export async function renameCategory(m: CategoryManagerElement, key: string): Promise<void> {
   const cat = m._cats.find((c) => m._keyOf(c) === key);
   if (!cat) return;

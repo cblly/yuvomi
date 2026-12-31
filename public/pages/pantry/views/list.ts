@@ -12,9 +12,10 @@ import { redrawList } from '/utils/list-motion.ts';
 import { locationLabel } from '/utils/pantry-locations.ts';
 import { pantryMod, state } from '../state.ts';
 import { withIntent } from '../format.ts';
-import { productStock, placeFilterId, visibleItems, flatItems, batchesByProduct, productSections, lowProducts, presentItems, similarNamesOnly } from '../products.ts';
+import { productStock, placeFilterId, visibleItems, flatItems, batchesByProduct, productSections, lowProducts, presentItems, similarNamesOnly, activeView } from '../products.ts';
 import { readOnly, PANTRY_ROW, announce } from '../common.ts';
-import { renderFilters } from './filters.ts';
+import { renderFilters, VIEW_LABEL_KEYS } from './filters.ts';
+import { chooseView } from '../view-choice.ts';
 import { rowOptions, rowMarkup } from './row.ts';
 import { productMarkup } from './product.ts';
 import { renderBulkBar } from './bulk-bar.ts';
@@ -37,13 +38,15 @@ export function renderList({ motion = false, hold = null }: { motion?: boolean; 
 
 function drawList(list: HTMLElement, hold: PantryHold | null) {
   list.removeAttribute('aria-busy');
-  // Die Chipreihe ist das erste Kind des Ports und ueberlebt den Neuaufbau.
+  // Die Chipreihe ist das erste Kind des Ports und ueberlebt den Neuaufbau,
+  // ebenso die Ansichtswahl darueber (#1756).
+  const viewRow = list.querySelector(':scope > #pantry-view');
   const chipRow = list.querySelector(':scope > #pantry-filters');
   // Taking the row out and back in resets its scroll position, the one
   // renderFilters() has just set to show the active chip. With a chip per place
   // the active one often sits beyond the edge at 375px (#1448), so keep it.
   const chipScroll = chipRow?.scrollLeft ?? 0;
-  list.replaceChildren(...(chipRow ? [chipRow] : []));
+  list.replaceChildren(...[viewRow, chipRow].filter((row): row is Element => row !== null));
   if (chipRow && chipScroll) chipRow.scrollLeft = chipScroll;
   renderBulkBar();
 
@@ -64,7 +67,7 @@ function drawList(list: HTMLElement, hold: PantryHold | null) {
   const similar = shown > 0 && similarNamesOnly();
   // Filtern und Suchen ändern die Liste, ohne dass sich der Fokus bewegt -
   // ohne Ansage bleibt die neue Trefferzahl für Screenreader unsichtbar.
-  if (state.filter !== 'all' || state.query) {
+  if (state.filter !== 'all' || state.query || activeView() !== 'all') {
     announce(`${similar ? `${t('pantry.similarOnly')} ` : ''}${t('pantry.resultCount', { count: shown })}`);
   }
 
@@ -118,15 +121,17 @@ export function noResultsEl() {
   // Chips, EIN Knopf hebt beide auf.
   const place = placeFilterId();
   const placeName = state.locations.find((loc) => loc.id === place)?.name;
-  const filters = state.filter === 'all' ? []
+  const view = activeView();
+  const status = state.filter === 'all' ? []
     : place != null ? [placeName ? locationLabel(placeName) : t('pantry.unlocated')]
       : [t({ expired: 'pantry.filterExpired', soon: 'pantry.filterSoon', low: 'pantry.filterLow' }[state.filter]!)];
   return searchEmptyEl({
     query: state.query,
-    filters,
+    filters: view === 'all' ? status : [t(VIEW_LABEL_KEYS[view]), ...status],
     onReset: () => {
       state.query = '';
       state.filter = 'all';
+      if (view !== 'all') chooseView('all');
       // clear() versteckt zugleich den Leeren-Knopf des geteilten Suchfelds;
       // ein blankes `value = ''` ließe ihn über dem leeren Feld stehen.
       pantryMod._search?.clear();

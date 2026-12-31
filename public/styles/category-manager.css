@@ -40,6 +40,13 @@
   background: var(--color-surface-hover);
 }
 
+/* The picked property of a row under its name (#1756: food / household). */
+.cat-row__note {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
 .cat-row__icon {
   width: 18px;
   height: 18px;

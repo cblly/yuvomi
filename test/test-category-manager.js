@@ -215,3 +215,21 @@ test('Tooltip der Bereichswahl und Einzug der Rechte haengen am Zeilenanfang, ni
     }
   }
 });
+
+test('#1756: the food / household mark is picked in the row menu, named on the row, and only offered where the server has the field', async () => {
+  const choice = { field: 'kind', hintKey: 'shopping.categoryKindHint', options: [
+    { value: null, labelKey: 'shopping.categoryKindNone' }, { value: 'food', labelKey: 'pantry.viewFood' }, { value: 'household', labelKey: 'pantry.viewHousehold' },
+  ] };
+  const rows = (/** @type {Record<string, unknown>} */ cat) => {
+    const m = manager({ basePath: '/shopping/categories', choice }, [cat]);
+    return markupOf(groupSection(m, { key: '' }));
+  };
+  const marked = rows({ id: 1, name: 'Bath', kind: 'household' });
+  assert.match(marked, /cat-row__note">pantry\.viewHousehold</);
+  assert.match(marked, /role="menuitemcheckbox" aria-checked="true"[^>]*data-action="choose:household"/);
+  assert.match(marked, /aria-checked="false"[^>]*data-action="choose:food"/);
+  const plain = rows({ id: 1, name: 'Bath', kind: null });
+  assert.ok(!plain.includes('cat-row__note'), 'not classified says nothing on the row');
+  assert.match(plain, /aria-checked="true"[^>]*data-action="choose:"/);
+  assert.ok(!rows({ id: 1, name: 'Bath' }).includes('choose:'), 'an older server sends no kind');
+});

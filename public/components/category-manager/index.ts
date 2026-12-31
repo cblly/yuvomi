@@ -9,7 +9,8 @@
  *                 addMaxLength, localizedLabels,
  *                 deleteConfirmKey, deleteDetailKey, subDeleteDetailKey, errorFallbackKey,
  *                 alreadyDeletedReason, numericKeys,
- *                 addedKey, renamedKey, deletedKey, deleteNamedKey, iconFallback })
+ *                 addedKey, renamedKey, deletedKey, deleteNamedKey, iconFallback, choice })
+ *   - `choice`: a property picked in the row's menu and named under the row (#1756)
  *   - `iconFallback`: nur wer eins nennt, bekommt die Symbolwahl (icons.ts, #1991) -
  *     seine Route nimmt `icon` bei POST und allein bei PUT
  *   - Lädt via api.get(basePath); mutiert über post/put/patch/delete relativ zu basePath
@@ -56,7 +57,7 @@
  * Voraussetzung: ein `basePath` in ein FREMDES Modul macht die Suite rot, denn
  * dort muesste der Aufrufer `mayWritePath()` aus /utils/module-access.ts fragen.
  */
-import { html } from 'lit-html';
+import { html, nothing } from 'lit-html';
 import { api } from '/api.js';
 import { t, getLocale } from '/i18n.js';
 import { draw, elementsOf } from '/utils/lit-draw.ts';
@@ -66,11 +67,11 @@ import { showToast } from '/utils/toast-show.ts';
 import { errorSentence, isGone } from '/utils/friendly-error.ts';
 import { holdUntilStyled, warmStyle } from '/utils/component-style.ts';
 import { groupSection, subList, unifiedAddForm } from './markup.ts';
-import { addSub, deleteCategory, deleteSub, renameCategory, renameSub, toggleColors } from './mutations.ts';
+import { addSub, chooseValue, deleteCategory, deleteSub, renameCategory, renameSub, toggleColors } from './mutations.ts';
 import { destroySortables, destroySortablesIn, moveCategory, moveSub, wireSortableIn } from './reorder.ts';
 import { wireCategoryScopeHelp } from './scope-help.ts';
 import { chooseAddIcon, chooseIcon } from './icons.ts';
-import type { CategoryChangeDetail, CategoryError, CategoryGroup, CategoryItem, CategoryManagerOptions, SortableInstance } from './types.ts';
+import type { CategoryChangeDetail, CategoryChoice, CategoryError, CategoryGroup, CategoryItem, CategoryManagerOptions, SortableInstance } from './types.ts';
 
 // Nicht in index.html (Critique R19): vorgeladen, sobald eine Seite dieses
 // Modul importiert, und der Verwalter zeigt sich erst mit seinem Blatt.
@@ -97,6 +98,7 @@ class CategoryManagerElement extends HTMLElement {
   declare _errorFallbackKey: string | null;
   declare _alreadyDeletedReason: string | null;
   declare _numericKeys: boolean;
+  declare _choice: CategoryChoice | null;
   declare _iconFallback: string | null;
   declare _iconBusy: Set<string>;
   declare _addIcons: Map<string, string>;
@@ -164,6 +166,7 @@ class CategoryManagerElement extends HTMLElement {
     this._alreadyDeletedReason = null;
     // Siehe `persistOrder`: die Reihenfolge als Zahlen statt als Schluesseltext.
     this._numericKeys = false;
+    this._choice = null;
     this._iconFallback = null;
     this._iconBusy = new Set();
     this._addIcons = new Map();
@@ -215,6 +218,7 @@ class CategoryManagerElement extends HTMLElement {
       this._alreadyDeletedReason = opts.alreadyDeletedReason;
     }
     this._numericKeys = opts.numericKeys === true;
+    this._choice = opts.choice ?? null;
     this._iconFallback = opts.iconFallback ?? null;
     holdUntilStyled(this, CATEGORY_MANAGER_STYLE);
     this._renderShell();
@@ -237,6 +241,7 @@ class CategoryManagerElement extends HTMLElement {
     draw(this, html`
       <div class="cat-manager">
         <p class="cat-manager__hint">${t(this._hintKey)}</p>
+        ${this._choice ? html`<p class="cat-manager__hint">${t(this._choice.hintKey)}</p>` : nothing}
         <div class="sr-only" role="status" aria-live="polite" id="cat-manager-announce"></div>
         <div class="cat-manager__groups" id="cat-manager-groups"></div>
       </div>`);
@@ -496,7 +501,8 @@ class CategoryManagerElement extends HTMLElement {
     const key = row.dataset.key as string;
     if (action === 'color') { toggleColors(this, row); return; }
     if (action === 'icon') { await chooseIcon(this, key, target); return; }
-    if (action === 'rename') await renameCategory(this, key);
+    if (action.startsWith('choose:')) await chooseValue(this, key, action.slice('choose:'.length) || null);
+    else if (action === 'rename') await renameCategory(this, key);
     else if (action === 'up') await moveCategory(this, key, -1);
     else if (action === 'down') await moveCategory(this, key, 1);
     else if (action === 'delete') await deleteCategory(this, key);
