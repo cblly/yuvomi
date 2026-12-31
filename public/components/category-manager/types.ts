@@ -33,7 +33,7 @@ export interface CategoryItem {
 export interface CategoryChoice {
   field: string;
   hintKey: string;
-  options: Array<{ value: string | null; labelKey: string }>;
+  options: Array<{ value: string | null; labelKey: string; icon: string }>;
 }
 
 /** Was ein Aufrufer dem Verwalter in `configure()` mitgibt. */

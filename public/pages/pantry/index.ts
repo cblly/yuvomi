@@ -49,6 +49,8 @@ export async function render(container: HTMLElement, { user }: { user?: { id?: u
   // Such a link counts the whole household, so this visit shows All; the
   // stored view stays. A failed read is All as well.
   const preferences = linkedFilter ? null : api.get('/preferences').catch(() => null);
+  // A choice still on its way, taken now: the read above may have passed it.
+  const unsavedView = linkedFilter ? null : pantryMod._unsavedView;
 
   // Die Suche IST der Center-Slot (Re-Critique 2026-09-27, D4): Breite und
   // Stelle traegt page-search.css, wie in Dokumenten - kein Wrapper.
@@ -181,7 +183,7 @@ export async function render(container: HTMLElement, { user }: { user?: { id?: u
   try {
     settleLoaded(await loadPantry());
     const stored = await preferences;
-    state.view = pantryMod._unsavedView && preferences ? pantryMod._unsavedView : asView(stored?.data?.pantry_view);
+    state.view = unsavedView ?? asView(stored?.data?.pantry_view);
   } catch (err) {
     renderLoadError(list, err);
     return;

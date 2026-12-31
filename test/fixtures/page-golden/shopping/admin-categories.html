@@ -530,6 +530,9 @@
           <p class="cat-manager__hint">
             Kategorien hinzufügen, umbenennen, löschen oder sortieren.
           </p>
+          <p class="cat-manager__hint">
+            Markiere eine Kategorie in ihrem Menü als Lebensmittel oder Haushalt, um beides im Vorrat getrennt zu sehen.
+          </p>
           <div aria-live="polite" class="sr-only" id="cat-manager-announce" role="status">
           </div>
           <div class="cat-manager__groups" id="cat-manager-groups">
@@ -572,6 +575,37 @@
                           Obst &amp; Gemüse nach unten
                         </span>
                       </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
+                      <button aria-checked="true" class="popover-menu__item" data-action="choose:" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="circle-dashed">
+                        </i>
+                        <span>
+                          Nicht zugeordnet
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:food" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="apple">
+                        </i>
+                        <span>
+                          Lebensmittel
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:household" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="spray-can">
+                        </i>
+                        <span>
+                          Haushalt
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
                       <button class="popover-menu__item popover-menu__item--danger" data-action="delete" role="menuitem" type="button">
                         <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
                         </i>
@@ -623,6 +657,37 @@
                           Backwaren nach unten
                         </span>
                       </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
+                      <button aria-checked="true" class="popover-menu__item" data-action="choose:" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="circle-dashed">
+                        </i>
+                        <span>
+                          Nicht zugeordnet
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:food" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="apple">
+                        </i>
+                        <span>
+                          Lebensmittel
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:household" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="spray-can">
+                        </i>
+                        <span>
+                          Haushalt
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
                       <button class="popover-menu__item popover-menu__item--danger" data-action="delete" role="menuitem" type="button">
                         <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
                         </i>
@@ -674,6 +739,37 @@
                           Milchprodukte nach unten
                         </span>
                       </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
+                      <button aria-checked="true" class="popover-menu__item" data-action="choose:" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="circle-dashed">
+                        </i>
+                        <span>
+                          Nicht zugeordnet
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:food" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="apple">
+                        </i>
+                        <span>
+                          Lebensmittel
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:household" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="spray-can">
+                        </i>
+                        <span>
+                          Haushalt
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
                       <button class="popover-menu__item popover-menu__item--danger" data-action="delete" role="menuitem" type="button">
                         <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
                         </i>
@@ -725,6 +821,37 @@
                           Fleisch &amp; Fisch nach unten
                         </span>
                       </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
+                      <button aria-checked="true" class="popover-menu__item" data-action="choose:" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="circle-dashed">
+                        </i>
+                        <span>
+                          Nicht zugeordnet
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:food" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="apple">
+                        </i>
+                        <span>
+                          Lebensmittel
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:household" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="spray-can">
+                        </i>
+                        <span>
+                          Haushalt
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
                       <button class="popover-menu__item popover-menu__item--danger" data-action="delete" role="menuitem" type="button">
                         <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
                         </i>
@@ -776,6 +903,37 @@
                           Tiefkühl nach unten
                         </span>
                       </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
+                      <button aria-checked="true" class="popover-menu__item" data-action="choose:" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="circle-dashed">
+                        </i>
+                        <span>
+                          Nicht zugeordnet
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:food" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="apple">
+                        </i>
+                        <span>
+                          Lebensmittel
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:household" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="spray-can">
+                        </i>
+                        <span>
+                          Haushalt
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
                       <button class="popover-menu__item popover-menu__item--danger" data-action="delete" role="menuitem" type="button">
                         <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
                         </i>
@@ -827,6 +985,37 @@
                           Getränke nach unten
                         </span>
                       </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
+                      <button aria-checked="true" class="popover-menu__item" data-action="choose:" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="circle-dashed">
+                        </i>
+                        <span>
+                          Nicht zugeordnet
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:food" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="apple">
+                        </i>
+                        <span>
+                          Lebensmittel
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:household" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="spray-can">
+                        </i>
+                        <span>
+                          Haushalt
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
                       <button class="popover-menu__item popover-menu__item--danger" data-action="delete" role="menuitem" type="button">
                         <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
                         </i>
@@ -878,6 +1067,37 @@
                           Haushalt nach unten
                         </span>
                       </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
+                      <button aria-checked="true" class="popover-menu__item" data-action="choose:" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="circle-dashed">
+                        </i>
+                        <span>
+                          Nicht zugeordnet
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:food" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="apple">
+                        </i>
+                        <span>
+                          Lebensmittel
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:household" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="spray-can">
+                        </i>
+                        <span>
+                          Haushalt
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
                       <button class="popover-menu__item popover-menu__item--danger" data-action="delete" role="menuitem" type="button">
                         <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
                         </i>
@@ -929,6 +1149,37 @@
                           Drogerie nach unten
                         </span>
                       </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
+                      <button aria-checked="true" class="popover-menu__item" data-action="choose:" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="circle-dashed">
+                        </i>
+                        <span>
+                          Nicht zugeordnet
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:food" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="apple">
+                        </i>
+                        <span>
+                          Lebensmittel
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:household" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="spray-can">
+                        </i>
+                        <span>
+                          Haushalt
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
                       <button class="popover-menu__item popover-menu__item--danger" data-action="delete" role="menuitem" type="button">
                         <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
                         </i>
@@ -980,6 +1231,37 @@
                           Sonstiges nach unten
                         </span>
                       </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
+                      <button aria-checked="true" class="popover-menu__item" data-action="choose:" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="circle-dashed">
+                        </i>
+                        <span>
+                          Nicht zugeordnet
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:food" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="apple">
+                        </i>
+                        <span>
+                          Lebensmittel
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <button aria-checked="false" class="popover-menu__item" data-action="choose:household" role="menuitemcheckbox" type="button">
+                        <i aria-hidden="true" class="icon-md" data-lucide="spray-can">
+                        </i>
+                        <span>
+                          Haushalt
+                        </span>
+                        <i aria-hidden="true" class="icon-md popover-menu__item-check popover-menu__item-check--hidden popover-menu__item-trail" data-lucide="check">
+                        </i>
+                      </button>
+                      <div class="popover-menu__separator" role="separator">
+                      </div>
                       <button class="popover-menu__item popover-menu__item--danger" data-action="delete" role="menuitem" type="button">
                         <i aria-hidden="true" class="icon-md" data-lucide="trash-2">
                         </i>

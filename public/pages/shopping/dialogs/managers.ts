@@ -196,9 +196,9 @@ export async function openCategoryManager(container: HTMLElement, { fromDeepLink
           field: 'kind',
           hintKey: 'shopping.categoryKindHint',
           options: [
-            { value: null, labelKey: 'shopping.categoryKindNone' },
-            { value: 'food', labelKey: 'pantry.viewFood' },
-            { value: 'household', labelKey: 'pantry.viewHousehold' },
+            { value: null, labelKey: 'shopping.categoryKindNone', icon: 'circle-dashed' },
+            { value: 'food', labelKey: 'pantry.viewFood', icon: 'apple' },
+            { value: 'household', labelKey: 'pantry.viewHousehold', icon: 'spray-can' },
           ],
         },
       });

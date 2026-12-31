@@ -218,7 +218,7 @@ test('Tooltip der Bereichswahl und Einzug der Rechte haengen am Zeilenanfang, ni
 
 test('#1756: the food / household mark is picked in the row menu, named on the row, and only offered where the server has the field', async () => {
   const choice = { field: 'kind', hintKey: 'shopping.categoryKindHint', options: [
-    { value: null, labelKey: 'shopping.categoryKindNone' }, { value: 'food', labelKey: 'pantry.viewFood' }, { value: 'household', labelKey: 'pantry.viewHousehold' },
+    { value: null, labelKey: 'shopping.categoryKindNone', icon: 'circle-dashed' }, { value: 'food', labelKey: 'pantry.viewFood', icon: 'apple' }, { value: 'household', labelKey: 'pantry.viewHousehold', icon: 'spray-can' },
   ] };
   const rows = (/** @type {Record<string, unknown>} */ cat) => {
     const m = manager({ basePath: '/shopping/categories', choice }, [cat]);

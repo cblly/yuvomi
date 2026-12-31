@@ -141,7 +141,7 @@ function choiceItems(m: CategoryManagerElement, row: CategoryItem | undefined) {
   if (!choice) return [];
   return [
     { separator: true },
-    ...choice.options.map((o) => ({ action: `choose:${o.value ?? ''}`, label: t(o.labelKey), checked: (row![choice.field] ?? null) === o.value })),
+    ...choice.options.map((o) => ({ action: `choose:${o.value ?? ''}`, icon: o.icon, label: t(o.labelKey), checked: (row![choice.field] ?? null) === o.value })),
     { separator: true },
   ];
 }
