@@ -1621,8 +1621,14 @@
       "response 200.data[].name",
       "response 200.data[].sort_order"
     ],
-    "optional": [],
-    "enums": []
+    "optional": [
+      "response 200.data[].kind"
+    ],
+    "enums": [
+      "response 200.data[].kind = \"food\"",
+      "response 200.data[].kind = \"household\"",
+      "response 200.data[].kind = null"
+    ]
   },
   "GET /api/v1/shopping/{listId}/items": {
     "required": [
@@ -1657,6 +1663,7 @@
       "response 200.version"
     ],
     "optional": [
+      "response 200.categories[].kind",
       "response 200.data[].estimated_price_cents",
       "response 200.data[].external_account_id",
       "response 200.data[].external_object_url",
@@ -1672,6 +1679,9 @@
       "response 200.data[].seen_on_server"
     ],
     "enums": [
+      "response 200.categories[].kind = \"food\"",
+      "response 200.categories[].kind = \"household\"",
+      "response 200.categories[].kind = null",
       "response 200.data[].is_checked = 0",
       "response 200.data[].is_checked = 1"
     ]

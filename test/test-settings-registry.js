@@ -654,6 +654,8 @@ const PUT_CASES = [
   { name: 'health_cycle_enabled_user not boolean', body: { health_cycle_enabled_user: 'x' } },
   { name: 'health_prevention_notify_caregivers true', body: { health_prevention_notify_caregivers: true } },
   { name: 'health_prevention_notify_caregivers not boolean', body: { health_prevention_notify_caregivers: 'x' } },
+  { name: 'pantry_view household', body: { pantry_view: 'household' } },
+  { name: 'pantry_view invalid', body: { pantry_view: 'pets' } },
   { name: 'large_text true', body: { large_text: true } },
   { name: 'large_text not boolean', body: { large_text: 'x' } },
 
@@ -784,7 +786,7 @@ const CHECK_ORDER = [
   'budget_mode', 'budget_month_start', 'region', 'timezone', 'language', 'app_name',
   'dashboard_widgets', 'dashboard_widgets_phone', 'dashboard_today_glance',
   'dashboard_widgets_default', 'dashboard_today_glance_default',
-  'disabled_modules', 'hidden_modules', 'module_order', 'large_text', 'mobile_nav_order',
+  'disabled_modules', 'hidden_modules', 'module_order', 'pantry_view', 'large_text', 'mobile_nav_order',
   'housekeeping_payment_tasks', 'calendar_default_duration', 'calendar_default_reminders',
   'calendar_default_target', 'tasks_default_target', 'tasks_default_visibility', 'tasks_default_locked',
   'health_cycle_enabled', 'health_cycle_enabled_user', 'health_prevention_notify_caregivers',
@@ -1087,8 +1089,8 @@ const SINGLE_FIELD_CASES = Object.groupBy(
 
 const catalogByField = () => new Map(settingsCatalog().map((entry) => [entry.field, entry]));
 
-test('registry: the measured fields are what this suite expects (59 PUT fields, the route views)', () => {
-  assert.equal(PUT_FIELDS.length, 59, PUT_FIELDS.join(', '));
+test('registry: the measured fields are what this suite expects (60 PUT fields, the route views)', () => {
+  assert.equal(PUT_FIELDS.length, 60, PUT_FIELDS.join(', '));
   for (const field of PUT_FIELDS) assert.ok(SINGLE_FIELD_CASES[field]?.length, `a single-field case for ${field}`);
   for (const view of ROUTE_VIEWS) assert.ok(GET_FIELDS.includes(view), view);
 });

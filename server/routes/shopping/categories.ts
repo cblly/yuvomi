@@ -78,7 +78,8 @@ export function registerCategoryRoutes(router: any) {
   // --------------------------------------------------------
   // PUT /api/v1/shopping/categories/:catId
   // Kategorie umbenennen, ihr Symbol wählen, oder beides.
-  // Body: { name?, icon? }
+  // Body: { name?, icon?, kind? } - `kind` (food / household / null) only
+  // changes when the body names it, so a client without the field keeps it.
   // Response: { data: ShoppingCategory }
   // --------------------------------------------------------
   router.put('/categories/:catId', validateRequest(), (req: any, res: any) => {
@@ -92,10 +93,12 @@ export function registerCategoryRoutes(router: any) {
     if (vIcon.error) return res.status(400).json({ error: vIcon.error, code: 400 });
     const icon = vIcon.value ?? cat.icon;
 
-    // Only the icon: no name travels, so no item and no kitchen row is rewritten.
-    if (req.body.name === undefined && req.body.icon !== undefined) {
-      db.get().prepare('UPDATE shopping_categories SET icon = ? WHERE id = ?').run(icon, cat.id);
-      return res.json({ data: { ...cat, icon } });
+    const kind = req.body.kind === undefined ? cat.kind : req.body.kind;
+
+    // No name travels, so no item and no kitchen row is rewritten.
+    if (req.body.name === undefined && (req.body.icon !== undefined || req.body.kind !== undefined)) {
+      db.get().prepare('UPDATE shopping_categories SET icon = ?, kind = ? WHERE id = ?').run(icon, kind, cat.id);
+      return res.json({ data: { ...cat, icon, kind } });
     }
 
     const vName = str(req.body.name, 'name', { max: MAX_SHORT });
@@ -113,8 +116,8 @@ export function registerCategoryRoutes(router: any) {
         .run(vName.value, cat.name);
       renameKitchenCategory(cat.name, vName.value);
       db.get()
-        .prepare('UPDATE shopping_categories SET name = ?, icon = ? WHERE id = ?')
-        .run(vName.value, icon, cat.id);
+        .prepare('UPDATE shopping_categories SET name = ?, icon = ?, kind = ? WHERE id = ?')
+        .run(vName.value, icon, kind, cat.id);
     });
 
     const updated = db.get()

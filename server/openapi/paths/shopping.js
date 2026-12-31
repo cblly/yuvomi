@@ -35,13 +35,17 @@ const NAME_BODY = body({ name: NAME }, ['name']);
 const CATEGORY_NAME = { ...NAME, pattern: '^[^\\u0000]*$', description: `${NAME.description} The NUL character is refused.` };
 const CATEGORY_ICON = { type: ['string', 'null'], description: 'A Lucide icon name of lowercase letters, digits and hyphens, at most 48 characters (checked by the route); left out, `null` or `""` keeps the stored one (on create: `tag`).' };
 const CATEGORY_BODY = body({ name: CATEGORY_NAME, icon: CATEGORY_ICON }, ['name']);
-/** A rename, a new icon, or both; a body with neither is refused. */
+/** A rename, a new icon, a food / household mark, or several; a body with none is refused. */
 const CATEGORY_UPDATE_BODY = {
   required: true,
   description: 'JSON request body. Fields the schema does not name are ignored.',
   content: { 'application/json': { schema: {
     type: 'object',
-    properties: { name: CATEGORY_NAME, icon: CATEGORY_ICON },
+    properties: {
+      name: CATEGORY_NAME,
+      icon: CATEGORY_ICON,
+      kind: { type: ['string', 'null'], enum: ['food', 'household', null], description: 'Food / household mark of the category; `null` removes it, left out keeps the stored one.' },
+    },
     minProperties: 1,
   } } },
 };
@@ -143,7 +147,7 @@ function shoppingSetupPaths() {
     '/api/v1/shopping/categories/{catId}': {
       put: op({
         summary: 'Update shopping category', tag: 'Shopping', params: [catId()], stateChanging: true, requestBody: CATEGORY_UPDATE_BODY,
-        description: 'Body: { name?, icon? }, at least one; `icon` alone renames nothing. 409 with `reason: "category_exists"` when another category carries that name, 404 with `reason: "shopping_category_not_found"` when the category is gone.',
+        description: 'Body: { name?, icon?, kind? }, at least one; without `name` nothing is renamed. 409 with `reason: "category_exists"` when another category carries that name, 404 with `reason: "shopping_category_not_found"` when the category is gone.',
         responses: answers({ 200: { description: 'Successful response' }, 404: CATEGORY_NOT_FOUND, 409: apiError('Another category carries this name.') }),
       }),
       delete: op({

@@ -1137,3 +1137,15 @@ test('tasks_default_locked: 400 fuer nicht-boolean', async () => {
   const r = await put({ tasks_default_locked: 'true' });
   assert.equal(r.status, 400);
 });
+
+test('pantry_view (#1756): all by default, one choice per person, only all/food/household', async () => {
+  const read = async (/** @type {number} */ userId) => { actor.userId = userId; actor.role = 'member'; return (await (await fetch(`${base}/`)).json()).data.pantry_view; };
+  assert.equal(await read(1), 'all');
+  const saved = await put({ pantry_view: 'household' }, { role: 'member', userId: 1 });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.data.pantry_view, 'household');
+  assert.equal(await read(1), 'household');
+  assert.equal(await read(2), 'all', 'nobody else changes');
+  assert.equal((await put({ pantry_view: 'pets' }, { role: 'member', userId: 1 })).status, 400);
+  assert.equal(await read(1), 'household');
+});

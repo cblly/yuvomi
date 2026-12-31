@@ -87,6 +87,7 @@ export const shoppingSchemas = {
       icon: { type: 'string' },
       sort_order: { type: 'integer' },
       created_at: { type: 'string', format: 'date-time' },
+      kind: { type: ['string', 'null'], enum: ['food', 'household', null], description: 'Food / household mark; `null` when not classified.' },
     },
     required: ['id', 'name', 'icon', 'sort_order', 'created_at'],
   },

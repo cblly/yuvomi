@@ -39,6 +39,7 @@
       "hidden_modules": [],
       "module_order": [],
       "module_colors": {},
+      "pantry_view": "all",
       "large_text": false,
       "mobile_nav_order": [],
       "housekeeping_payment_tasks": false,
@@ -137,6 +138,7 @@
       "hidden_modules": [],
       "module_order": [],
       "module_colors": {},
+      "pantry_view": "all",
       "large_text": false,
       "mobile_nav_order": [],
       "housekeeping_payment_tasks": false,
@@ -333,6 +335,7 @@
         "dark": "#556677"
        }
       },
+      "pantry_view": "all",
       "large_text": true,
       "mobile_nav_order": [
        "tasks",
@@ -507,6 +510,7 @@
         "dark": "#445566"
        }
       },
+      "pantry_view": "all",
       "large_text": true,
       "mobile_nav_order": [
        "tasks",
@@ -692,6 +696,7 @@
         "dark": "#445566"
        }
       },
+      "pantry_view": "all",
       "large_text": false,
       "mobile_nav_order": [],
       "housekeeping_payment_tasks": false,
@@ -790,6 +795,7 @@
         "dark": "#445566"
        }
       },
+      "pantry_view": "all",
       "large_text": false,
       "mobile_nav_order": [],
       "housekeeping_payment_tasks": false,
@@ -942,6 +948,7 @@
        "tasks"
       ],
       "module_colors": {},
+      "pantry_view": "all",
       "large_text": false,
       "mobile_nav_order": [],
       "housekeeping_payment_tasks": false,
@@ -1056,6 +1063,7 @@
        "tasks"
       ],
       "module_colors": {},
+      "pantry_view": "all",
       "large_text": false,
       "mobile_nav_order": [],
       "housekeeping_payment_tasks": false,
@@ -1206,6 +1214,7 @@
    "hidden_modules": [],
    "module_order": [],
    "module_colors": {},
+   "pantry_view": "all",
    "large_text": false,
    "mobile_nav_order": [],
    "housekeeping_payment_tasks": false,
@@ -1289,6 +1298,7 @@
    "hidden_modules": [],
    "module_order": [],
    "module_colors": {},
+   "pantry_view": "all",
    "large_text": false,
    "mobile_nav_order": [],
    "housekeeping_payment_tasks": false,
@@ -4064,6 +4074,44 @@
     "rows": {},
     "body": {
      "error": "large_text must be a boolean",
+     "code": 400
+    }
+   }
+  },
+  "pantry_view household": {
+   "admin": {
+    "status": 200,
+    "rows": {
+     "pantry_view:user:admin": "household"
+    },
+    "changed": {
+     "pantry_view": "household"
+    }
+   },
+   "member": {
+    "status": 200,
+    "rows": {
+     "pantry_view:user:member": "household"
+    },
+    "changed": {
+     "pantry_view": "household"
+    }
+   }
+  },
+  "pantry_view invalid": {
+   "admin": {
+    "status": 400,
+    "rows": {},
+    "body": {
+     "error": "pantry_view must be \"all\", \"food\" or \"household\".",
+     "code": 400
+    }
+   },
+   "member": {
+    "status": 400,
+    "rows": {},
+    "body": {
+     "error": "pantry_view must be \"all\", \"food\" or \"household\".",
      "code": 400
     }
    }

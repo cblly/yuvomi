@@ -142,7 +142,7 @@
 ["paths /api/v1/shopping/stores/{id}","09af18c2e9b451fb880b2c72be0bacf0f7ac6446c1d8789167f644936daf006c"],
 ["paths /api/v1/shopping/usual-ingredients","49fda13df65ef0bf660c9924b21da70342bd4df9675b26c4248132f1affae6de"],
 ["paths /api/v1/shopping/usual-ingredients/{id}","df6b4bc22a3a98e8dc98be5db91b7874aa4b630f2da0bddbf5dcfbb7b3b86f06"],
-["paths /api/v1/shopping/categories/{catId}","231677605b7f0ec472fd6674174e8293d5763eb0a0a366e6a61600541864a41d"],
+["paths /api/v1/shopping/categories/{catId}","460a20dfa8a702ddd47b39a5d81e7b4e336463c69540d2d08a0b92035e4b6954"],
 ["paths /api/v1/shopping/categories/reorder","31d4439e38b9c3d75a6ef4647e98b003d8dcedb6a559b8b033ad5bbc3c413b19"],
 ["paths /api/v1/shopping/price-history","e878fe3f88ff319dc7376e55ab09139483f32f29ab6810eb62cf070b816ed8ab"],
 ["paths /api/v1/shopping/suggestions","81ae7d9862e05cc7b4e291c55b8a6bc413369751f39184017783bdc2b3a0cccc"],
@@ -374,7 +374,7 @@
 ["paths /api/v1/weather","e4e12b048aa2dbe0c4d2e5c75c33a4e73af6bf26e33ad45300b593bae478d787"],
 ["paths /api/v1/weather/geocode","48e21d12caaa5988f9cad5cbef50c9ab286b5e61e52df2c3faa8ff1c7a6971fc"],
 ["paths /api/v1/weather/icon/{code}","1082396e5cf7dc4481bc589e3a26ffec261152a7921ffd53639b40bb52a086b1"],
-["paths /api/v1/preferences","06ae95137a9e172325d3cf0cf71e979a4abc374d16fc01f47c16d4406bba832f"],
+["paths /api/v1/preferences","233073c9b296ad0df89ed329d8816d5f29546a8064b6e21aaf9e6ae536cbf7d2"],
 ["paths /api/v1/preferences/holidays/countries","c035107ad94fc1e734c0403e0f80dc3837750125bad629df292b0c94c685c9bc"],
 ["paths /api/v1/preferences/holidays/subdivisions/{countryCode}","801446fe63d894b93fd47c2235c6d4fb69f87d5eee1f674de601fab9f9054e6a"],
 ["paths /api/v1/preferences/holidays/groups/{countryCode}","889db43eea3dbd65d6667483ec70bb1d9d7f2aca816cf21e3c2c01fe59c1689e"],
@@ -722,7 +722,7 @@
 ["schemas ShoppingListVersion","ca318229517b59cc5c8a3ed763f1db66d912303e69eb965d8bff333f543566f1"],
 ["schemas ShoppingListVersionsResponse","0e557bb022d54512900bd353ee367d7baf381a69ddfaa3d37194180f4f43a1a8"],
 ["schemas ShoppingListChange","b44414b4afdee5b8ff2fbd64cf0bdfddd09da010afa1d71cfc1833fd044b3e1c"],
-["schemas ShoppingCategory","19c8d2f04596d3f33020b2e1f7e3eba5ced211ee704d825dc4cdcfc0721e5c5a"],
+["schemas ShoppingCategory","8e944b0311fa42ddf2d8b07b43b575a4bd223613e6b7088ad2afab9befda5795"],
 ["schemas ShoppingCategoriesResponse","88b84e691c1d93c33f2a150c1a39a87c315e77bab367c2b83f89d29b3dbaddc0"],
 ["schemas ShoppingSuggestion","1b1306bb38a2820898517eb2029460e4de97835ea7f0d5a61df1e3ed4731ef6a"],
 ["schemas ShoppingSuggestionsResponse","a8ef195b616c7eb9730d103ae6d542ae6405979a67fa38f06edd8f360dcad261"],
@@ -889,5 +889,5 @@
 ["schemas ContactsResponse","c1756fbb781826147eb30bbad5847bf4f88d55a57a0a01a45a6f823f8fa7881f"],
 ["schemas ContactResponse","4d93d151011e082fe95443447b894a7a4d9ade4543283a6e4d0b4cc6ab65233d"],
 ["schemas PantryProduct","330ed6fe028d11de3a0d968f0e47a917fdd66545c8cf2d26f658b1d3c1d34553"],
-["schemas PantryListResponse","a5758e9b1aa0e80162bc5bd3ab25d82f1bb8aa9433dadedaea6ce6e875c8c58d"]
+["schemas PantryListResponse","b3c9d36c95f64564a1342df0272f0717876e509cfc404de49395bd5f308ce30d"]
 ]

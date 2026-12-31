@@ -785,6 +785,23 @@ const ENTRIES: readonly Entry[] = [
       return null;
     },
   },
+  // Which rows the stock page lists for this member (#1756). The page shows the
+  // control, and applies the choice, only while a category is classified.
+  {
+    field: 'pantry_view',
+    storage: ['pantry_view' + USER],
+    scope: 'personal',
+    write: 'member',
+    read(ctx) {
+      const stored = ctx.own('pantry_view');
+      return stored === 'food' || stored === 'household' ? stored : 'all';
+    },
+    apply(input, ctx) {
+      if (input !== 'all' && input !== 'food' && input !== 'household') return invalid('pantry_view must be "all", "food" or "household".');
+      ctx.setOwn('pantry_view', input);
+      return null;
+    },
+  },
   // Larger text for this member only (#2886), applied by the client at the root.
   personalFlag('large_text', 'large_text', 'large_text must be a boolean'),
   {
@@ -1300,7 +1317,7 @@ const ANSWER_ORDER = [
   'language', 'language_effective', 'language_auto', 'app_name',
   'dashboard_widgets', 'dashboard_today_glance', 'dashboard_widgets_default', 'dashboard_today_glance_default',
   'dashboard_follows_default', 'dashboard_widgets_phone', 'dashboard_follows_phone_default',
-  'disabled_modules', 'hidden_modules', 'module_order', 'module_colors', 'large_text', 'mobile_nav_order',
+  'disabled_modules', 'hidden_modules', 'module_order', 'module_colors', 'pantry_view', 'large_text', 'mobile_nav_order',
   'housekeeping_payment_tasks', 'budget_mode', 'budget_month_start', 'calendar_default_duration',
   'calendar_default_reminders', 'calendar_default_assign_me', 'calendar_default_target',
   'health_cycle_enabled', 'health_cycle_enabled_user', 'health_cycle_effective',

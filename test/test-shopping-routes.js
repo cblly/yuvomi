@@ -1427,3 +1427,27 @@ test('a category name with a NUL character does not break the lists', async () =
   assert.deepEqual((await call('GET', `/${list}/items`)).body.data.map((/** @type {any} */ i) => i.name), ['Nut', 'Milk']);
   assert.equal((await call('DELETE', `/categories/${id}`)).status, 200);
 });
+
+// --------------------------------------------------------------------------
+// Food / household classification (#1756)
+// --------------------------------------------------------------------------
+test('categories: kind is unset by default, set, kept by writes that do not name it, and cleared by null', async () => {
+  const made = (await call('POST', '/categories', { name: 'Kind probe' })).body.data;
+  assert.equal(made.kind, null);
+  const set = await call('PUT', `/categories/${made.id}`, { kind: 'household' });
+  assert.equal(set.status, 200);
+  assert.equal(set.body.data.kind, 'household');
+  assert.equal(set.body.data.name, 'Kind probe');
+  // What an older client sends: a rename, a new icon.
+  await call('PUT', `/categories/${made.id}`, { name: 'Kind probe 2' });
+  await call('PUT', `/categories/${made.id}`, { icon: 'bath' });
+  await call('PUT', `/categories/${made.id}`, { name: 'Kind probe 3', icon: 'tag' });
+  const read = async () => (await call('GET', '/categories')).body.data.find((/** @type {any} */ c) => c.id === made.id);
+  assert.equal((await read()).kind, 'household');
+  const ids = (await call('GET', '/categories')).body.data.map((/** @type {any} */ c) => c.id);
+  await call('PATCH', '/categories/reorder', { order: ids });
+  assert.equal((await read()).kind, 'household');
+  assert.equal((await call('PUT', `/categories/${made.id}`, { kind: 'pets' })).status, 400);
+  assert.equal((await call('PUT', `/categories/${made.id}`, { kind: null })).body.data.kind, null);
+  await call('DELETE', `/categories/${made.id}`);
+});
