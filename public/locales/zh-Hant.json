@@ -4017,6 +4017,8 @@
             "clientAuthNone": "不使用密鑰 (none)",
             "clientAdd": "登記應用程式",
             "clientCreated": "應用程式已登記。請在 AI 應用程式中填入以下資訊。",
+            "clientSecretUnseen": "「{{app}}」已登記，但其密鑰未曾顯示，也無法再次查看。請在「手動登記的應用程式」中撤銷它，然後重新登記。",
+            "clientUnconfirmed": "未收到「{{app}}」的回應。如果它出現在「手動登記的應用程式」中，其密鑰已遺失：請撤銷它並重新登記。",
             "clientId": "用戶端 ID",
             "clientIdCopy": "複製用戶端 ID",
             "clientSecretCopy": "複製用戶端密鑰",

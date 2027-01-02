@@ -4017,6 +4017,8 @@
             "clientAuthNone": "Sans secret (none)",
             "clientAdd": "Enregistrer l'app",
             "clientCreated": "App enregistrée. Saisissez ces informations dans l'app d'IA.",
+            "clientSecretUnseen": "« {{app}} » est enregistrée, mais son secret n’a pas été affiché et ne peut plus être lu. Révoquez-la sous « Apps enregistrées à la main » et enregistrez-la à nouveau.",
+            "clientUnconfirmed": "Aucune réponse n’est arrivée pour « {{app}} ». Si elle figure sous « Apps enregistrées à la main », son secret est perdu : révoquez-la et enregistrez-la à nouveau.",
             "clientId": "Identifiant client",
             "clientIdCopy": "Copier l'identifiant client",
             "clientSecretCopy": "Copier le secret client",

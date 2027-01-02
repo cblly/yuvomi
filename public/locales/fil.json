@@ -4036,6 +4036,8 @@
             "clientAuthNone": "Walang lihim (none)",
             "clientAdd": "Irehistro ang app",
             "clientCreated": "Nairehistro ang app. Ilagay ang mga detalyeng ito sa AI app.",
+            "clientSecretUnseen": "Nakarehistro na ang “{{app}}”, pero hindi naipakita ang lihim nito at hindi na ito mababasang muli. Bawiin ito sa “Mga app na mano-manong inirehistro” at irehistro muli.",
+            "clientUnconfirmed": "Walang dumating na sagot para sa “{{app}}”. Kung nakalista ito sa “Mga app na mano-manong inirehistro”, nawala na ang lihim nito: bawiin ito at irehistro muli.",
             "clientId": "Client ID",
             "clientIdCopy": "Kopyahin ang client ID",
             "clientSecretCopy": "Kopyahin ang lihim ng client",

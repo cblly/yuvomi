@@ -4017,6 +4017,8 @@
             "clientAuthNone": "Uten hemmelighet (none)",
             "clientAdd": "Registrer app",
             "clientCreated": "Appen er registrert. Skriv inn disse opplysningene i KI-appen.",
+            "clientSecretUnseen": "«{{app}}» er registrert, men hemmeligheten ble ikke vist og kan ikke leses igjen. Trekk den tilbake under «Apper registrert for hånd» og registrer den på nytt.",
+            "clientUnconfirmed": "Det kom ikke noe svar for «{{app}}». Hvis den står under «Apper registrert for hånd», er hemmeligheten tapt: trekk den tilbake og registrer den på nytt.",
             "clientId": "Klient-ID",
             "clientIdCopy": "Kopier klient-ID",
             "clientSecretCopy": "Kopier klienthemmelighet",

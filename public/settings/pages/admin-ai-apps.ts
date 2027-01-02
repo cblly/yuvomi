@@ -7,7 +7,8 @@
  *
  * THE SECRET OF A NEW APP STANDS IN THE ANSWER AND NOWHERE ELSE. It lives in the drawn field until
  * the sheet is left; nothing stores or logs it. A second request would register a second app, so
- * nothing here repeats one by itself.
+ * nothing here repeats one by itself. Nor does it revoke one whose secret it could not show, or
+ * whose answer did not arrive: it says so, and the administrator decides.
  */
 import { html, nothing } from 'lit-html';
 import { api } from '/api.js';
@@ -39,6 +40,12 @@ const BLOCKED: Record<string, string> = {
   base_url_not_origin: 'settings.aiApps.blockedOrigin',
 };
 const MAX_REDIRECTS = 10;
+/** A message about a lost secret comes when the person is busy elsewhere: it stays longer. */
+const UNSEEN_MS = 15_000;
+
+const warnUnseen = (key: 'settings.aiApps.clientSecretUnseen' | 'settings.aiApps.clientUnconfirmed', app: string) => {
+  showToast(t(key, { app }), 'warning', UNSEEN_MS);
+};
 
 const works = (status: Status) => status.enabled && !status.blocked_reason;
 
@@ -187,7 +194,10 @@ function wireClients(host: HTMLElement, list: Client[], refreshCount: () => Prom
     const body = { name: name.value.trim(), redirect_uris: lines, auth_method: auth.value };
     try {
       const { data: created } = await api.post('/oauth/clients', body) as { data: Created };
-      if (!form.isConnected) return;
+      if (!form.isConnected) {
+        if (created.client_secret) warnUnseen('settings.aiApps.clientSecretUnseen', body.name);
+        return;
+      }
       // Only now: a request that failed leaves the secret of the app before it standing.
       clients.unshift({ ...body, id: created.id, client_id: created.client_id, created_at: new Date().toISOString(), revoked_at: null });
       draw(listHost, clientLists(clients));
@@ -195,11 +205,20 @@ function wireClients(host: HTMLElement, list: Client[], refreshCount: () => Prom
       draw(output, createdOutput(created));
       host.querySelector<HTMLInputElement>('#ai-apps-client-id')?.focus();
     } catch (err) {
-      if ((err as { data?: { reason?: string } } | null)?.data?.reason === 'ai_client_redirect_uri_invalid') {
+      const { status, data } = (err ?? {}) as { status?: number; data?: { reason?: string } | null };
+      // No answer, or a server error without a reason of the app's own (a proxy's, say): the app
+      // may be registered all the same.
+      const unknown = !status || (status >= 500 && !data?.reason);
+      const secretLost = unknown && body.auth_method !== 'none';
+      if (!form.isConnected) {
+        if (secretLost) warnUnseen('settings.aiApps.clientUnconfirmed', body.name);
+      } else if (data?.reason === 'ai_client_redirect_uri_invalid') {
         reportFieldError(redirects, t('settings.aiApps.clientRedirectsInvalid'));
       } else {
-        errorEl.textContent = errorSentence(err);
+        errorEl.textContent = secretLost ? t('settings.aiApps.clientUnconfirmed', { app: body.name }) : errorSentence(err);
         errorEl.hidden = false;
+        // If it was registered, its row is what there is to revoke.
+        if (unknown) await reload();
       }
     } finally {
       submit.disabled = false;
@@ -250,6 +269,8 @@ function wireClients(host: HTMLElement, list: Client[], refreshCount: () => Prom
 
 export async function render(container: HTMLElement) {
   let status = await readStatus();
+  /** What the switch and the banner show: `status` is also read without drawing them. */
+  let drawn = { enabled: status.enabled, blocked_reason: status.blocked_reason };
   const first = await readClients(status);
   draw(container, html`<div id="ai-apps-household"></div><section class="settings-section" id="ai-apps-registered"></section>`);
   wireCopyFields(container, {
@@ -271,7 +292,8 @@ export async function render(container: HTMLElement) {
     updateList = Array.isArray(list) ? wireClients(registered, list, refreshCount, reload) : null;
   };
   const retryClients = async () => {
-    drawClients(await readClients(status));
+    // The switch may have been turned off elsewhere: then there is no list to ask for.
+    await reload();
     const again = registered.querySelector<HTMLElement>('.settings-retry-state__button');
     focusAfterRow(null, 0, again ?? registered.querySelector<HTMLElement>('#ai-apps-clients-title'));
   };
@@ -285,7 +307,7 @@ export async function render(container: HTMLElement) {
     }
     const list = await readClients(next);
     if (!container.isConnected) return;
-    const same = next.enabled === status.enabled && next.blocked_reason === status.blocked_reason;
+    const same = next.enabled === drawn.enabled && next.blocked_reason === drawn.blocked_reason;
     status = next;
     if (same) showCount(); else drawHousehold();
     if (!updateList) drawClients(list);
@@ -296,6 +318,7 @@ export async function render(container: HTMLElement) {
 
   const drawHousehold = () => {
     draw(top, household(status));
+    drawn = { enabled: status.enabled, blocked_reason: status.blocked_reason };
     const input = top.querySelector<HTMLInputElement>('#ai-apps-switch')!;
     input.addEventListener('change', async () => {
       const next = input.checked;
@@ -314,12 +337,13 @@ export async function render(container: HTMLElement) {
         }
         await savePreferences({ ai_connect_enabled: next });
         status = { ...status, enabled: next };
+        drawn.enabled = next;
         showCount();
         void refreshAiAppsVisible();
         // The switch is saved. A list that cannot be read is said in its card (readClients never throws).
         drawClients(await readClients(status));
       } catch (err) {
-        input.checked = status.enabled;
+        input.checked = drawn.enabled = status.enabled;
         showToast(errorSentence(err), 'danger');
       } finally {
         input.disabled = false;

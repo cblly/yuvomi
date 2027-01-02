@@ -4017,6 +4017,8 @@
             "clientAuthNone": "Without a secret (none)",
             "clientAdd": "Register app",
             "clientCreated": "App registered. Enter these details in the AI app.",
+            "clientSecretUnseen": "“{{app}}” is registered, but its secret was not shown and cannot be read again. Revoke it under “Apps registered by hand” and register it again.",
+            "clientUnconfirmed": "No answer came for “{{app}}”. If it is listed under “Apps registered by hand”, its secret is lost: revoke it and register it again.",
             "clientId": "Client ID",
             "clientIdCopy": "Copy client ID",
             "clientSecretCopy": "Copy client secret",

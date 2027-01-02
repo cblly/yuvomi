@@ -4017,6 +4017,8 @@
             "clientAuthNone": "Titok nélkül (none)",
             "clientAdd": "Alkalmazás felvétele",
             "clientCreated": "Az alkalmazás fel van véve. Add meg ezeket az adatokat az MI-alkalmazásban.",
+            "clientSecretUnseen": "A(z) „{{app}}” fel van véve, de a titka nem jelent meg, és többé nem olvasható ki. Vond vissza a „Kézzel felvett alkalmazások” között, és vedd fel újra.",
+            "clientUnconfirmed": "Nem érkezett válasz a(z) „{{app}}” alkalmazáshoz. Ha szerepel a „Kézzel felvett alkalmazások” között, a titka elveszett: vond vissza, és vedd fel újra.",
             "clientId": "Ügyfél-azonosító",
             "clientIdCopy": "Ügyfél-azonosító másolása",
             "clientSecretCopy": "Ügyféltitok másolása",

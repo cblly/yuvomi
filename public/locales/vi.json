@@ -4017,6 +4017,8 @@
             "clientAuthNone": "Không có khóa bí mật (none)",
             "clientAdd": "Đăng ký ứng dụng",
             "clientCreated": "Đã đăng ký ứng dụng. Nhập các thông tin này vào ứng dụng AI.",
+            "clientSecretUnseen": "“{{app}}” đã được đăng ký, nhưng mã bí mật của nó chưa được hiển thị và không thể đọc lại. Hãy thu hồi trong “Ứng dụng đăng ký thủ công” rồi đăng ký lại.",
+            "clientUnconfirmed": "Không nhận được phản hồi cho “{{app}}”. Nếu nó có trong “Ứng dụng đăng ký thủ công” thì mã bí mật đã mất: hãy thu hồi rồi đăng ký lại.",
             "clientId": "Client ID",
             "clientIdCopy": "Sao chép client ID",
             "clientSecretCopy": "Sao chép khóa bí mật",

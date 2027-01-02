@@ -4036,6 +4036,8 @@
             "clientAuthNone": "Tanpa rahasia (none)",
             "clientAdd": "Daftarkan aplikasi",
             "clientCreated": "Aplikasi terdaftar. Masukkan data ini di aplikasi AI.",
+            "clientSecretUnseen": "“{{app}}” sudah terdaftar, tetapi rahasianya tidak ditampilkan dan tidak bisa dibaca lagi. Cabut di “Aplikasi yang didaftarkan manual” lalu daftarkan ulang.",
+            "clientUnconfirmed": "Tidak ada jawaban untuk “{{app}}”. Jika aplikasi itu ada di “Aplikasi yang didaftarkan manual”, rahasianya hilang: cabut lalu daftarkan ulang.",
             "clientId": "ID klien",
             "clientIdCopy": "Salin ID klien",
             "clientSecretCopy": "Salin rahasia klien",

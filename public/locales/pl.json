@@ -4278,6 +4278,8 @@
             "clientAuthNone": "Bez klucza (none)",
             "clientAdd": "Dodaj aplikację",
             "clientCreated": "Aplikacja dodana. Wpisz te dane w aplikacji AI.",
+            "clientSecretUnseen": "Aplikację „{{app}}” dodano, ale jej sekret nie został pokazany i nie można go ponownie odczytać. Unieważnij ją w sekcji „Aplikacje dodane ręcznie” i dodaj od nowa.",
+            "clientUnconfirmed": "Nie nadeszła odpowiedź dla aplikacji „{{app}}”. Jeśli widnieje w sekcji „Aplikacje dodane ręcznie”, jej sekret przepadł: unieważnij ją i dodaj od nowa.",
             "clientId": "Identyfikator klienta",
             "clientIdCopy": "Kopiuj identyfikator klienta",
             "clientSecretCopy": "Kopiuj klucz tajny klienta",

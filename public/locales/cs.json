@@ -4146,6 +4146,8 @@
             "clientAuthNone": "Bez tajného klíče (none)",
             "clientAdd": "Zaregistrovat aplikaci",
             "clientCreated": "Aplikace je zaregistrovaná. Zadejte tyto údaje v aplikaci AI.",
+            "clientSecretUnseen": "Aplikace „{{app}}“ je zaregistrovaná, ale její tajný klíč se nezobrazil a znovu ho přečíst nelze. Odvolejte ji v části „Ručně zaregistrované aplikace“ a zaregistrujte ji znovu.",
+            "clientUnconfirmed": "Pro aplikaci „{{app}}“ nepřišla žádná odpověď. Pokud je uvedena v části „Ručně zaregistrované aplikace“, její tajný klíč je ztracený: odvolejte ji a zaregistrujte znovu.",
             "clientId": "ID klienta",
             "clientIdCopy": "Kopírovat ID klienta",
             "clientSecretCopy": "Kopírovat tajný klíč",

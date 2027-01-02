@@ -4017,6 +4017,8 @@
             "clientAuthNone": "不使用密钥 (none)",
             "clientAdd": "登记应用",
             "clientCreated": "应用已登记。请在 AI 应用中填写以下信息。",
+            "clientSecretUnseen": "“{{app}}”已登记，但其密钥未曾显示，也无法再次查看。请在“手动登记的应用”中撤销它，然后重新登记。",
+            "clientUnconfirmed": "未收到“{{app}}”的回应。如果它出现在“手动登记的应用”中，其密钥已丢失：请撤销它并重新登记。",
             "clientId": "客户端 ID",
             "clientIdCopy": "复制客户端 ID",
             "clientSecretCopy": "复制客户端密钥",

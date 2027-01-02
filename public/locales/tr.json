@@ -4017,6 +4017,8 @@
             "clientAuthNone": "Gizli anahtar olmadan (none)",
             "clientAdd": "Uygulama kaydet",
             "clientCreated": "Uygulama kaydedildi. Bu bilgileri yapay zekâ uygulamasına gir.",
+            "clientSecretUnseen": "“{{app}}” kaydedildi, ancak gizli anahtarı gösterilmedi ve yeniden okunamaz. “Elle kaydedilen uygulamalar” altında iptal edip yeniden kaydedin.",
+            "clientUnconfirmed": "“{{app}}” için yanıt gelmedi. “Elle kaydedilen uygulamalar” altında görünüyorsa gizli anahtarı kaybolmuştur: iptal edip yeniden kaydedin.",
             "clientId": "İstemci kimliği",
             "clientIdCopy": "İstemci kimliğini kopyala",
             "clientSecretCopy": "Gizli anahtarı kopyala",

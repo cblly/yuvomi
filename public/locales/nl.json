@@ -4017,6 +4017,8 @@
             "clientAuthNone": "Zonder geheim (none)",
             "clientAdd": "App invoeren",
             "clientCreated": "App ingevoerd. Vul deze gegevens in de AI-app in.",
+            "clientSecretUnseen": "“{{app}}” is ingevoerd, maar het geheim is niet getoond en kan niet opnieuw worden gelezen. Trek de app in onder “Met de hand ingevoerde apps” en voer hem opnieuw in.",
+            "clientUnconfirmed": "Er kwam geen antwoord voor “{{app}}”. Staat de app onder “Met de hand ingevoerde apps”, dan is het geheim verloren: trek hem in en voer hem opnieuw in.",
             "clientId": "Client-ID",
             "clientIdCopy": "Client-ID kopiëren",
             "clientSecretCopy": "Clientgeheim kopiëren",

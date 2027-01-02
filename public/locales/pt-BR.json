@@ -4017,6 +4017,8 @@
             "clientAuthNone": "Sem segredo (none)",
             "clientAdd": "Cadastrar app",
             "clientCreated": "App cadastrado. Informe estes dados no app de IA.",
+            "clientSecretUnseen": "“{{app}}” foi cadastrado, mas o segredo não foi mostrado e não pode ser lido de novo. Revogue-o em “Apps cadastrados à mão” e cadastre-o outra vez.",
+            "clientUnconfirmed": "Não chegou resposta para “{{app}}”. Se ele aparecer em “Apps cadastrados à mão”, o segredo se perdeu: revogue-o e cadastre-o outra vez.",
             "clientId": "ID do cliente",
             "clientIdCopy": "Copiar ID do cliente",
             "clientSecretCopy": "Copiar segredo do cliente",

@@ -4036,6 +4036,8 @@
             "clientAuthNone": "Ohne Geheimnis (none)",
             "clientAdd": "App eintragen",
             "clientCreated": "App eingetragen. Trag diese Angaben in der KI-App ein.",
+            "clientSecretUnseen": "„{{app}}“ ist eingetragen, aber das Geheimnis wurde nicht angezeigt und lässt sich nicht erneut abrufen. Widerrufe die App unter „Von Hand eingetragene Apps“ und trage sie neu ein.",
+            "clientUnconfirmed": "Für „{{app}}“ kam keine Antwort. Steht die App unter „Von Hand eingetragene Apps“, ist ihr Geheimnis verloren: widerrufe sie und trage sie neu ein.",
             "clientId": "Client-ID",
             "clientIdCopy": "Client-ID kopieren",
             "clientSecretCopy": "Client-Geheimnis kopieren",

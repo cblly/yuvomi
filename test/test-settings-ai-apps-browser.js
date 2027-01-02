@@ -290,8 +290,11 @@ test('a list that cannot be read does not undo the switch, and can be asked for 
   assert.ok(!(await sheet.see('#ai-apps-registered'))?.text.includes(await text('clientsOff')));
 
   const again = '#ai-apps-registered .settings-retry-state__button';
+  // Saved: this is what the server says from now on.
+  sheet.answer('GET /oauth/status', { data: { enabled: true, blocked_reason: null, active_connections: 0 } });
   await press(again);
-  await sheet.until('the way back has the focus again', (sel) => document.activeElement === document.querySelector(sel), again);
+  // The pressed button is disabled until its answer; the one drawn anew is not.
+  await sheet.until('the way back has the focus again', (sel) => document.activeElement === document.querySelector(`${sel}:enabled`), again);
   sheet.answer('GET /oauth/clients', { data: [CLIENT] });
   await press(again);
   await sheet.until('the list stands', () => document.querySelector('#ai-apps-clients-list [data-ai-app="1"]'));
@@ -422,6 +425,126 @@ test('an app without a secret shows only its ID; revoking asks and keeps it apar
   assert.deepEqual((await sheet.writes()).map(({ method, path }) => `${method} ${path}`), ['DELETE /oauth/clients/4']);
   assert.equal(await sheet.see('#ai-apps-created'), null, 'its details go with it');
   assert.equal(await focused(), '1');
+});
+
+/** What the router does when a person goes to another sheet while a request is on its way. */
+async function leave() {
+  await sheet.page.evaluate("import('/components/modal/lifecycle.js').then((m) => m.leaveModalRoute())");
+  await sheet.update('/settings/personal/weather');
+}
+
+/** Sends the form and holds the request back. @param {string} name @param {string} [auth] */
+async function register(name, auth) {
+  await sheet.hold('/oauth/clients');
+  await sheet.fill('#ai-apps-client-name', name);
+  await sheet.fill('#ai-apps-client-redirects', 'https://app.example/cb');
+  if (auth) await sheet.choose('#ai-apps-client-auth', auth);
+  await sheet.submit('#ai-apps-client-form');
+  assert.equal(await sheet.heldCount(), 1);
+}
+
+test('left while an app is registered: the secret nobody saw is said', async () => {
+  await openAdmin();
+  sheet.answer('POST /oauth/clients', { data: { id: 5, client_id: 'client-5', client_secret: 'made-up-secret' } }, 201);
+  await register('Left app');
+  await leave();
+  await sheet.release();
+  assert.deepEqual(await sheet.toast(), ['warning', await text('clientSecretUnseen', { app: 'Left app' })]);
+
+  // Without a secret nothing is lost: the list shows the ID.
+  await openAdmin();
+  sheet.answer('POST /oauth/clients', { data: { id: 6, client_id: 'client-6', client_secret: null } }, 201);
+  await register('Public app', 'none');
+  await leave();
+  await sheet.release();
+  await sheet.writes();
+  await hands.quiet();
+  assert.deepEqual(await sheet.takeToasts(), []);
+});
+
+test('an answer that does not arrive: the app may be registered, and the sheet or a message says so', async () => {
+  await openAdmin();
+  sheet.answer('POST /oauth/clients', refusal(undefined, 502), 502);
+  sheet.answer('GET /oauth/clients', { data: [{ ...CLIENT, name: 'Lost app' }] });
+  await sheet.fill('#ai-apps-client-name', 'Lost app');
+  await sheet.fill('#ai-apps-client-redirects', 'https://app.example/cb');
+  await sheet.submit('#ai-apps-client-form');
+  await sheet.until('the app stands in the list', () => document.querySelector('#ai-apps-clients-list [data-ai-app="1"]'));
+  await sheet.says('#ai-apps-client-error', await text('clientUnconfirmed', { app: 'Lost app' }));
+
+  await openAdmin();
+  await register('Lost again');
+  await leave();
+  await sheet.release();
+  assert.deepEqual(await sheet.toast(), ['warning', await text('clientUnconfirmed', { app: 'Lost again' })]);
+
+  // A refusal registered nothing.
+  await openAdmin();
+  sheet.answer('POST /oauth/clients', refusal('ai_client_redirect_uri_invalid'), 400);
+  await register('Refused app');
+  await leave();
+  await sheet.release();
+  await sheet.writes();
+  await hands.quiet();
+  assert.deepEqual(await sheet.takeToasts(), []);
+});
+
+test('left while the switch reads how many connections come back: nothing is asked or switched on', async () => {
+  await openAdmin({ status: { enabled: false, active_connections: 2 } });
+  await sheet.hold('/oauth/status');
+  await press('#ai-apps-switch');
+  assert.equal(await sheet.heldCount(), 1);
+  await leave();
+  await sheet.release();
+  await hands.quiet();
+  assert.equal(await sheet.see('dialog[open]'), null);
+  assert.deepEqual(sheet.takeWrites(), []);
+});
+
+/** Switched off by somebody else: the next refused revoke reads the state again. */
+async function refusedElsewhere() {
+  sheet.answer('DELETE /oauth/clients/2', refusal(undefined, 404), 404);
+  await press('[data-ai-revoke="2"]');
+  await hands.answered(true);
+  await sheet.until('the card says off', (line) => document.querySelector('#ai-apps-registered')?.textContent?.includes(line), await text('clientsOff'));
+}
+const TWO = [CLIENT, { ...CLIENT, id: 2, client_id: 'client-2', name: 'Second' }];
+const OFF = { data: { enabled: false, blocked_reason: null, active_connections: 0 } };
+
+test('switched off elsewhere: the switch follows what it shows, not what was read in between', async () => {
+  await openAdmin({ clients: TWO, status: { active_connections: 2 } });
+  sheet.answer('GET /oauth/status', OFF);
+  sheet.answer('DELETE /oauth/clients/1', { data: { id: 1 } });
+  await press('[data-ai-revoke="1"]');
+  await hands.answered(true);
+  await sheet.until('the count was read again', () => document.querySelector('#ai-apps-count')?.textContent === '');
+  await refusedElsewhere();
+  assert.equal((await sheet.see('#ai-apps-switch'))?.checked, false);
+
+  // Switched on here, the switch shows on without having been drawn again.
+  await openAdmin({ clients: TWO, status: { enabled: false } });
+  hands.savesAs();
+  await press('#ai-apps-switch');
+  await sheet.until('the list stands', () => document.querySelector('[data-ai-revoke="2"]'));
+  sheet.answer('GET /oauth/status', OFF);
+  await refusedElsewhere();
+  assert.equal((await sheet.see('#ai-apps-switch'))?.checked, false);
+});
+
+test('trying the list again reads the state first', async () => {
+  sheet.answer('GET /oauth/clients', refusal(), 500);
+  sheet.answer('GET /preferences', { data: PREFERENCES });
+  sheet.answer('GET /auth/api-tokens', { data: [] });
+  sheet.answer('GET /oauth/status', { data: { enabled: true, blocked_reason: null, active_connections: 0 } });
+  await sheet.open(ADMIN, { role: 'admin' });
+  const again = '#ai-apps-registered .settings-retry-state__button';
+  sheet.answer('GET /oauth/status', OFF);
+  sheet.answer('GET /oauth/clients', refusal(undefined, 404), 404);
+  await press(again);
+  await sheet.until('the card says off', (line) => document.querySelector('#ai-apps-registered')?.textContent?.includes(line), await text('clientsOff'));
+  assert.equal(await sheet.see(again), null);
+  assert.equal((await sheet.see('#ai-apps-switch'))?.checked, false);
+  assert.equal(await focused(), 'ai-apps-clients-title');
 });
 
 test('a status that cannot be read leaves the tokens alone', async () => {

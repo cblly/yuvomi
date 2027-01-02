@@ -4017,6 +4017,8 @@
             "clientAuthNone": "Utan hemlighet (none)",
             "clientAdd": "Registrera app",
             "clientCreated": "Appen är registrerad. Ange de här uppgifterna i AI-appen.",
+            "clientSecretUnseen": "”{{app}}” är registrerad, men hemligheten visades inte och kan inte läsas igen. Återkalla den under ”Appar registrerade för hand” och registrera den på nytt.",
+            "clientUnconfirmed": "Det kom inget svar för ”{{app}}”. Om den finns under ”Appar registrerade för hand” är hemligheten förlorad: återkalla den och registrera den på nytt.",
             "clientId": "Klient-ID",
             "clientIdCopy": "Kopiera klient-ID",
             "clientSecretCopy": "Kopiera klienthemlighet",

@@ -4017,6 +4017,8 @@
             "clientAuthNone": "Sem segredo (none)",
             "clientAdd": "Registar app",
             "clientCreated": "App registada. Introduz estes dados na app de IA.",
+            "clientSecretUnseen": "“{{app}}” está registada, mas o segredo não foi mostrado e não pode voltar a ser lido. Revogue-a em “Apps registadas à mão” e registe-a de novo.",
+            "clientUnconfirmed": "Não chegou resposta para “{{app}}”. Se aparecer em “Apps registadas à mão”, o segredo perdeu-se: revogue-a e registe-a de novo.",
             "clientId": "ID do cliente",
             "clientIdCopy": "Copiar ID do cliente",
             "clientSecretCopy": "Copiar segredo do cliente",

@@ -4017,6 +4017,8 @@
             "clientAuthNone": "Sense secret (none)",
             "clientAdd": "Registra l'app",
             "clientCreated": "App registrada. Introdueix aquestes dades a l'app d'IA.",
+            "clientSecretUnseen": "«{{app}}» està registrada, però el seu secret no s'ha mostrat i no es pot tornar a llegir. Revoca-la a «Apps registrades a mà» i torna-la a registrar.",
+            "clientUnconfirmed": "No ha arribat cap resposta per a «{{app}}». Si surt a «Apps registrades a mà», el seu secret s'ha perdut: revoca-la i torna-la a registrar.",
             "clientId": "ID de client",
             "clientIdCopy": "Copia l'ID de client",
             "clientSecretCopy": "Copia el secret de client",
