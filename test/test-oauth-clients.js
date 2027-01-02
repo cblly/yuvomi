@@ -34,7 +34,7 @@ process.env.DB_ENCRYPTION_AUTO_KEY = 'false';
 
 const { get } = await import('../server/db.js');
 const { createOAuthServer } = await import('../server/oauth/http.ts');
-const { createClient, listClients, revokeClient } = await import('../server/oauth/clients.ts');
+const { createClient, listClients, revokeClient, shownApp } = await import('../server/oauth/clients.ts');
 const { createFailureMemory, fetchDocument, MAX_DOCUMENT_BYTES, MAX_REMEMBERED_FAILURES } = await import('../server/oauth/document-fetch.ts');
 const { removeExpired } = await import('../server/oauth/cleanup.ts');
 const { bothInside, createBrowser, duringTheAnswer, household, ORIGIN, PAGE, pkce, send, startOAuthApp } = await import('./helpers/oauth-app.js');
@@ -263,6 +263,18 @@ test('a name with invisible or direction characters is shown without them', asyn
   const browser = createBrowser();
   const { id } = await app.open(browser, { clientId: address, redirectUri: 'http://localhost/callback', challenge: pkce().challenge });
   assert.equal((await app.read(browser, id)).clientName, 'Yuvomi');
+});
+
+test('a name that shows nothing counts as no name; real names in any script stay as written', () => {
+  const address = 'https://names.example.net/client.json';
+  const nameOf = (/** @type {string} */ name) => shownApp(address, name).name;
+  for (const blank of [
+    '\u3164', '\u2800\u2800', '\u034F', '\u115F\u1160', '\uFFA0', '\u17B4', '\uFE0F', '\u{E0100}', '\u{1D159}', '\u{13441}\u{13442}',
+    '\u0301', ' \u3164 \u2800 ', `${'\u3164'.repeat(120)}Claude`,
+  ]) assert.equal(nameOf(blank), 'names.example.net', JSON.stringify(blank));
+  for (const real of ['Claude', '7', '!', '\u2764\uFE0F', '\u845B\u{E0100}', '\uD55C\uAE00', '\u0645\u0633\u0627\u0639\u062F', '\u0939\u093F\u0928\u094D\u0926\u0940', '\u1820\u180B', '\u2801', 'e\u0301']) {
+    assert.equal(nameOf(real), real, JSON.stringify(real));
+  }
 });
 
 /** The same server again, so that these many requests have a limit of their own. */

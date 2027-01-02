@@ -49,11 +49,17 @@ export type ShownApp = {
 /** An app that identifies itself by the address of a description instead of a row here. */
 export const describesItself = (clientId: string): boolean => clientId.toLowerCase().startsWith('https://');
 
-/** A name for the screen has no control, direction or invisible characters. */
+/**
+ * Is there anything to see? A letter, number, punctuation or symbol that Unicode does not mark as
+ * ignorable. The four listed ones are symbols or letters that are drawn empty and carry no such mark.
+ */
+const VISIBLE = /(?![\p{Default_Ignorable_Code_Point}\u2800\u{13441}\u{13442}\u{1D159}])[\p{L}\p{N}\p{P}\p{S}]/u;
+
+/** A name for the screen has no control, direction or invisible characters, and shows something. */
 export function shownApp(clientId: string, name: unknown): ShownApp {
   const host = describesItself(clientId) ? new URL(clientId).host : null;
   const clean = String(name ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, MAX_SHOWN_NAME);
-  return { name: clean || (host ?? clientId), host };
+  return { name: VISIBLE.test(clean) ? clean : host ?? clientId, host };
 }
 
 /** Is there a registered app of this id that is not revoked? */
