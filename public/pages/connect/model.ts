@@ -59,6 +59,12 @@ export function noticeOf(error: unknown): Notice | null {
   return status === 404 || status === 400 ? 'gone' : null;
 }
 
+/**
+ * The account may not agree, but the route still takes its refusal. Not for a wall display or a
+ * guest (`browser_session_required`): every decision of theirs is turned away.
+ */
+export const mayStillRefuse = (error: unknown): boolean => (error as Refusal)?.data?.reason === 'ai_connect_not_allowed';
+
 /** The app stays away for a moment: the request is still there and can be answered again. */
 export const isUnreachable = (error: unknown): boolean => (error as Refusal)?.data?.reason === 'ai_connect_app_unreachable';
 
@@ -70,6 +76,10 @@ export const grantableModules = (request: ConnectRequest): string[] => Object.ke
 
 /** Asked for, but beyond the rights of this person. */
 export const outOfReach = (request: ConnectRequest): string[] => Object.keys(request.requested).filter((key) => !Object.hasOwn(request.grantable, key));
+
+/** Asked for with "read and change", but this person may only read. */
+export const readOnly = (request: ConnectRequest): string[] => Object.keys(request.requested)
+  .filter((key) => request.requested[key] === 'write' && request.grantable[key] === 'read');
 
 /** The choices of one module. `write` only where it was asked for and can be given. */
 export const levelsFor = (request: ConnectRequest, module: string): string[] => (

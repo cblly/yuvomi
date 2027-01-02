@@ -35,6 +35,8 @@ register(`data:text/javascript,${encodeURIComponent(`
 const { registerNavigation } = await import('../public/shell/navigation.ts');
 const { render } = await import('../public/pages/connect/index.ts');
 const { PAGE_NOTICES, leadName, levelsFor, readAddress, returnPath } = await import('../public/pages/connect/model.ts');
+const { readFileSync, readdirSync } = await import('node:fs');
+const { FAILURE_MS } = await import('../server/oauth/document-fetch.ts');
 
 const ID = 'request-of-this-browser-0001';
 const API = `/api/v1/oauth/requests/${ID}`;
@@ -236,7 +238,7 @@ test('every refusal of the server has a notice of its own, and an app that is aw
   });
   await on({ answer: () => ({ status: 403, body: { error: 'x', code: 403, reason: 'ai_connect_not_allowed' } }) }, async ({ text, click, navigated }) => {
     assert.match(text(), /aiConnect\.notAllowedTitle/);
-    await click('.empty-state__cta');
+    await click('.empty-state__cta.btn--secondary');
     assert.deepEqual(navigated, ['/'], 'a way on');
   });
 });
@@ -266,4 +268,71 @@ test('two presses send one answer', async () => {
     await settle();
     assert.equal(posts().length, 1);
   });
+});
+
+test('an account that may not connect can still refuse, so the app is told', async () => {
+  const notAllowed = { status: 403, body: { error: 'x', code: 403, reason: 'ai_connect_not_allowed' } };
+  const refusal = [[`${API}/decision`, { decision: 'refuse', person_id: 7 }]];
+  const sent = (/** @type {Asked[]} */ posts) => posts.map((one) => [one.path, one.body]);
+  const back = { body: { data: { status: 'refused', redirect_to: `/oauth/authorize/${ID}` } } };
+  // Found out when the page was read.
+  await on({ answer: (one) => (one.method === 'GET' ? notAllowed : back) }, async ({ text, click, posts, assigned }) => {
+    assert.match(text(), /aiConnect\.notAllowedTitle[\s\S]*aiConnect\.refuse/);
+    await click('.empty-state__cta');
+    assert.deepEqual(sent(posts()), refusal);
+    assert.deepEqual(assigned, [`/oauth/authorize/${ID}`]);
+    assert.match(text(), /aiConnect\.decidedTitle/);
+  });
+  // Found out when Connect was pressed: the request is still open.
+  await on({ answer: (one) => (one.body?.decision === 'approve' ? notAllowed : one.method === 'POST' ? back : undefined) }, async ({ approve, click, posts, assigned }) => {
+    await approve();
+    await click('.empty-state__cta');
+    assert.deepEqual(sent(posts().slice(1)), refusal);
+    assert.equal(assigned.length, 1);
+  });
+});
+
+test('a refusal from that notice: one per press, a failed one can be repeated, an ended request says so', async () => {
+  const notAllowed = { status: 403, body: { error: 'x', code: 403, reason: 'ai_connect_not_allowed' } };
+  let status = 500;
+  await on({
+    answer: (one) => (one.method === 'GET' ? notAllowed : { status, body: { error: 'x', code: status } }),
+  }, async ({ $, text, click, posts, assigned, has, focused }) => {
+    $('.empty-state__cta').click();
+    $('.empty-state__cta').click();
+    await settle();
+    assert.equal(posts().length, 1);
+    assert.equal(has('[role="alert"]'), true);
+    assert.match(focused()?.textContent ?? '', /./, 'the error has the focus');
+    status = 404;
+    await click('.empty-state__cta');
+    assert.equal(posts().length, 2);
+    assert.match(text(), /aiConnect\.goneTitle/);
+    assert.deepEqual(assigned, []);
+  });
+});
+
+test('no Refuse where the route would not take it: no browser session, or no request', async () => {
+  await on({ answer: () => ({ status: 403, body: { error: 'x', code: 403, reason: 'browser_session_required' } }) }, ({ text }) => {
+    assert.match(text(), /aiConnect\.notAllowedTitle/);
+    assert.doesNotMatch(text(), /aiConnect\.refuse/);
+  });
+  await on({ search: '?request=error-not-allowed' }, ({ text }) => assert.doesNotMatch(text(), /aiConnect\.refuse/));
+});
+
+test('a module asked for with "change" that the person may only read is explained', async () => {
+  await on({ request: { ...REQUEST, grantable: { tasks: 'read', calendar: 'read' } } }, ({ text }) => {
+    assert.match(text(), /aiConnect\.readOnly\{"modules":"settings\.apiTokenScopeModules\.tasks"\}/);
+  });
+  await on({}, ({ text }) => assert.doesNotMatch(text(), /aiConnect\.readOnly/));
+});
+
+test('the wait named after an unreachable app is as long as the failure is remembered', () => {
+  const dir = new URL('../public/locales/', import.meta.url);
+  for (const file of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+    const { aiConnect } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+    for (const key of ['unreachableRetry', 'unreachableText']) {
+      assert.ok(aiConnect[key].includes(String(FAILURE_MS / 1000)), `${file}: ${key}`);
+    }
+  }
 });

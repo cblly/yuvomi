@@ -32,7 +32,7 @@ import { hashKey } from './adapter.ts';
 
 export const MAX_DOCUMENT_BYTES = 64 * 1024;
 const TIMEOUT_MS = 5_000;
-const FAILURE_MS = 30_000;
+export const FAILURE_MS = 30_000;
 export const MAX_REMEMBERED_FAILURES = 500;
 
 type DocumentFetch = (address: string | URL, options?: RequestInit) => Promise<Response>;

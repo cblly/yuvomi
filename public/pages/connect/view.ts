@@ -12,7 +12,7 @@
 import { html, nothing } from 'lit-html';
 import { t } from '/i18n.js';
 import type { Markup } from '/utils/lit-draw.ts';
-import { grantableModules, leadName, levelsFor, outOfReach } from '/pages/connect/model.ts';
+import { grantableModules, leadName, levelsFor, outOfReach, readOnly } from '/pages/connect/model.ts';
 import type { ConnectRequest } from '/pages/connect/model.ts';
 
 const LEVELS: Record<string, string> = {
@@ -75,11 +75,13 @@ const beyond = (request: ConnectRequest) => {
 
 function choices(request: ConnectRequest): Markup {
   const modules = grantableModules(request);
+  const lesser = readOnly(request);
   return html`
     <section class="card card--padded connect-card" aria-labelledby="connect-share">
       <h2 class="u-section-title" id="connect-share">${t('aiConnect.shareTitle')}</h2>
       <div class="form-rows">${modules.map((key) => moduleRow(request, key))}</div>
       ${modules.some((key) => request.grantable[key] === 'write') ? html`<p class="form-hint">${t('aiConnect.writeHint')}</p>` : nothing}
+      ${lesser.length > 0 ? html`<p class="form-hint">${t('aiConnect.readOnly', { modules: lesser.map(moduleLabel).join(', ') })}</p>` : nothing}
       ${beyond(request)}
     </section>
     <section class="card card--padded connect-card" aria-labelledby="connect-know">

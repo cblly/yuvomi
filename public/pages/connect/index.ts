@@ -8,6 +8,9 @@
  * THE BROWSER LEAVES ONLY AFTER A BUTTON, and only to a path under /oauth/ of
  * this very server (model.ts, returnPath). An error is a notice here.
  *
+ * AN ACCOUNT THAT MAY NOT CONNECT still gets "Refuse", so the app is told instead of waiting.
+ * The button is there whether or not the request exists: the server says 403 before it looks.
+ *
  * THE ANSWER NAMES THE PERSON the page was drawn for: with two accounts in one
  * browser the server refuses it, and the page says so.
  */
@@ -19,7 +22,7 @@ import { appPageFrame, pageBodyFrame, pageHeaderFrame, pageTitleFrame } from '/u
 import { mountEmptyState, mountLoadError } from '/utils/empty-state.ts';
 import { errorSentence } from '/utils/friendly-error.ts';
 import { navigate } from '/shell/navigation.ts';
-import { chosenModules, isNothingGranted, isUnreachable, noticeOf, readAddress, returnPath } from '/pages/connect/model.ts';
+import { chosenModules, isNothingGranted, isUnreachable, mayStillRefuse, noticeOf, readAddress, returnPath } from '/pages/connect/model.ts';
 import type { ConnectRequest, Notice } from '/pages/connect/model.ts';
 import { loadingTemplate, requestTemplate } from '/pages/connect/view.ts';
 
@@ -64,6 +67,51 @@ export async function render(container: HTMLElement, { user = null, signal }: { 
   if ('notice' in asked) return showNotice(body, asked.notice);
   const path = `/oauth/requests/${asked.id}`;
 
+  const decide = (decision: 'approve' | 'refuse', personId: number, modules?: Record<string, string>) => api.post(
+    `${path}/decision`, { decision, person_id: personId, ...(modules ? { modules } : {}) });
+
+  function leave(redirectTo: unknown) {
+    const target = returnPath(redirectTo);
+    showOutcome(body, target ? 'decided' : 'failed');
+    if (target) window.location.assign(target);
+  }
+
+  /** The notice for an account that may not connect, with the one answer it can still give. */
+  function showNotAllowed(personId: number, failure?: string) {
+    let sending = false;
+    async function refuse() {
+      if (sending) return;
+      sending = true;
+      try {
+        const { data } = await decide('refuse', personId);
+        if (signal?.aborted) return;
+        leave(data.redirect_to);
+      } catch (error) {
+        if (signal?.aborted) return;
+        const notice = noticeOf(error);
+        if (notice) return showOutcome(body, notice);
+        showNotAllowed(personId, errorSentence(error));
+      }
+    }
+    const box = mountEmptyState(body, {
+      icon: ICONS.notAllowed,
+      title: t('aiConnect.notAllowedTitle'),
+      description: t('aiConnect.notAllowedText'),
+      actions: [
+        { label: t('aiConnect.refuse'), onClick: refuse },
+        { label: t('aiConnect.toOverview'), tone: 'secondary', onClick: () => navigate('/') },
+      ],
+    });
+    box?.setAttribute('role', 'status');
+    if (failure === undefined) return;
+    const errorEl = document.createElement('div');
+    errorEl.className = 'form-error';
+    errorEl.setAttribute('role', 'alert');
+    errorEl.textContent = failure;
+    body.append(errorEl);
+    focusOn(errorEl);
+  }
+
   async function load() {
     draw(body, loadingTemplate());
     let request: ConnectRequest;
@@ -71,6 +119,7 @@ export async function render(container: HTMLElement, { user = null, signal }: { 
       ({ data: request } = await api.get(path, { signal }));
     } catch (error) {
       if (signal?.aborted) return;
+      if (user && mayStillRefuse(error)) return showNotAllowed(user.id);
       const notice = noticeOf(error);
       if (notice) return showNotice(body, notice);
       mountLoadError(body, { title: t('aiConnect.loadFailedTitle'), error, onRetry: load });
@@ -106,17 +155,15 @@ export async function render(container: HTMLElement, { user = null, signal }: { 
       errorEl.hidden = true;
       refresh();
       try {
-        const { data } = await api.post(`${path}/decision`, {
-          decision,
-          person_id: request.person.id,
-          ...(decision === 'approve' ? { modules: chosen() } : {}),
-        });
+        const { data } = await decide(decision, request.person.id, decision === 'approve' ? chosen() : undefined);
         if (signal?.aborted) return;
-        const target = returnPath(data.redirect_to);
-        showOutcome(body, target ? 'decided' : 'failed');
-        if (target) window.location.assign(target);
+        leave(data.redirect_to);
       } catch (error) {
         if (signal?.aborted) return;
+        if (mayStillRefuse(error)) {
+          showNotAllowed(request.person.id);
+          return focusOn(body.querySelector<HTMLElement>('[role="status"]'));
+        }
         const notice = noticeOf(error);
         if (notice) return showOutcome(body, notice);
         if (isNothingGranted(error)) {

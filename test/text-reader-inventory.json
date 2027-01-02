@@ -311,6 +311,7 @@
   "test-budget-categories-routes.js": "locale JSON",
   "test-budget-loans-order.js": "locale JSON",
   "test-budget-loans-routes.js": "locale JSON",
+  "test-connect-page.js": "locale JSON",
   "test-db-encryption.js": "database and backup files under the temp directory",
   "test-file-secrets.js": "reads the imports of setup.js and scripts/restore-backup.js, and runs server/index.js as a process",
   "test-household-member-guard.js": "lint-baseline.json and lint-baseline-reasons.json; server/ paths only as names of source strings",
