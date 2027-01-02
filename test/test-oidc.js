@@ -145,6 +145,7 @@ function buildOidcTestDb({ withAdmin = false } = {}) {
       avatar_data   TEXT,
       oidc_sub      TEXT,
       oidc_provider TEXT,
+      sort_order    INTEGER,
       created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
       updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
     );
@@ -192,8 +193,9 @@ function buildOidcTestDb({ withAdmin = false } = {}) {
     CREATE TABLE api_tokens (kind TEXT, subject_user_id INTEGER, revoked_at TEXT);
     CREATE TABLE device_pairing_codes (user_id INTEGER, used_at TEXT);
     CREATE TABLE password_resets (user_id INTEGER);
-    CREATE TABLE oauth_connections (id INTEGER PRIMARY KEY, user_id INTEGER, grant_hash TEXT, created_at TEXT, last_used_at TEXT, revoked_at TEXT);
-    CREATE TABLE oauth_records (connection_id INTEGER, grant_hash TEXT);
+    CREATE TABLE oauth_connections (id INTEGER PRIMARY KEY, user_id INTEGER, client_id TEXT, client_name TEXT, redirect_host TEXT,
+      scopes TEXT, grant_hash TEXT, created_at TEXT, last_used_at TEXT, revoked_at TEXT);
+    CREATE TABLE oauth_records (connection_id INTEGER, grant_hash TEXT, kind TEXT, consumed_at TEXT, expires_at INTEGER);
   `);
   // Der Verlauf der Anmeldemethoden (#3002): Verknuepfen und Loesen schreiben
   // dorthin. Aus der echten Migration, keine Handkopie.
