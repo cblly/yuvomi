@@ -636,7 +636,7 @@ All configuration happens in the `.env` file. The container reads these values o
 | Variable | Description | Default | Required |
 |----------|-------------|---------|----------|
 | `SESSION_SECRET` | Secret key for signing session cookies. The placeholder that `.env.example` ships (`REPLACE_WITH_...`) is refused at startup: it is printed in this repository, so anyone who can reach your instance could forge a session cookie and sign in as any user. Generate one with `openssl rand -base64 48`, or leave it unset and Yuvomi generates one on the first start (see [Secrets generated on first start](#secrets-generated-on-first-start)). Changing it later only signs everyone out once. | generated | No |
-| `SESSION_SECURE` | Set to `true` when running behind an HTTPS reverse proxy (Caddy, Nginx, Traefik). Leave unset for direct HTTP access (e.g. TrueNAS, bare Docker). | `false` | No |
+| `SESSION_SECURE` | Set to `true` when running behind an HTTPS reverse proxy (Caddy, Nginx, Traefik). Leave unset for direct HTTP access (e.g. TrueNAS, bare Docker): a request that does not arrive as HTTPS gets no session cookie, so [sign-in does not take](#troubleshooting). | `false` | No |
 | `RATE_LIMIT_WINDOW_MS` | Time window for rate limiting (ms) | `60000` | No |
 | `RATE_LIMIT_MAX_ATTEMPTS` | Max attempts per window and address on the credential routes: sign-in, the second factor, and password reset. An account also has a limit of its own, whatever address the attempts come from: 25 passwords and 10 second-factor codes in 15 minutes, or five and two times this value where that is more. "Forgot password" accepts 10 requests per name or address in 15 minutes, or two times this value where that is more | `5` | No |
 | `PASSKEYS_ENABLED` | `false` hides and disables passkeys. They also need an HTTPS origin in `BASE_URL` (`http://localhost` works for development); see [Passkeys](passkeys.md). | `true` | No |
@@ -1892,6 +1892,22 @@ Keep in mind what the limit protects: the request body is buffered in memory bef
 it, and a file travels as base64, which adds a third to its size. On a small machine a very large
 value can end the container mid-upload, so raise it to what your documents need rather than to the
 highest number the app accepts (100).
+
+</details>
+
+<details>
+<summary>Sign-in does not take: "The session cookie was not sent" in the log</summary>
+
+With `SESSION_SECURE=true`, Yuvomi sends the session cookie only when the request arrived as
+HTTPS. Otherwise the password is accepted, but the browser stays signed out, and the container log
+says so (at most once an hour).
+
+- **Behind an HTTPS reverse proxy:** the proxy has to send `X-Forwarded-Proto: https`, and
+  `TRUST_PROXY` has to cover it. The default `1` trusts one proxy. `loopback` covers only a proxy
+  that reaches the app from `127.0.0.1` or `::1`, and a subnet covers only a proxy inside it.
+- **Without HTTPS** (for example `http://192.168.1.20:3000`): set `SESSION_SECURE=false`.
+
+Then restart the container.
 
 </details>
 

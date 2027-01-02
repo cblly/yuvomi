@@ -10,19 +10,24 @@
  * `assertSessionSecret(process.env)` bei JEDEM Laden der Fassade
  * (test/test-session-secret-guard.js laedt sie mehrfach, ein Kindmodul wird
  * nur einmal ausgewertet).
- * Abhängigkeiten: express-session, server/db.js, server/utils/session-lifetime.js
+ * Abhängigkeiten: express-session, server/db.js, server/utils/session-lifetime.js,
+ *                 server/utils/unsent-session-cookie.ts
  */
 
 import session from 'express-session';
 import * as db from '../db.js';
 import { restoreInProgressError } from '../utils/restore-messages.js';
 import { SESSION_MAX_AGE_MS } from '../utils/session-lifetime.js';
+import { createUnsentCookieWarning, type NewSession } from '../utils/unsent-session-cookie.ts';
 import { createLogger } from '../logger.js';
 
 const log = createLogger('Auth');
 
 /** What the store reads from a session: the cookie lifetime, and whether somebody is signed in. */
-type StoredSession = { cookie?: Partial<Record<'maxAge', number | null>>, userId?: number | null };
+type StoredSession = NewSession & {
+  cookie?: Partial<Record<'maxAge', number | null>>,
+  userId?: number | null,
+};
 type StoreCallback = (err?: unknown, session?: unknown) => void;
 type Middleware = (req: any, res: any, next: (err?: unknown) => void) => unknown;
 
@@ -53,6 +58,9 @@ function expiryOf(sess: StoredSession) {
 export class BetterSQLiteStore extends session.Store {
   /** The session objects that have a row: read from it, or saved by this request. */
   #stored = new WeakSet<object>();
+
+  /** Every way in (password, second factor, passkey, SSO) saves its new session here. */
+  #warnUnsentCookie = createUnsentCookieWarning();
 
   constructor() {
     super();
@@ -123,6 +131,7 @@ export class BetterSQLiteStore extends session.Store {
         .run(JSON.stringify(sess), expiryOf(sess), sid);
       if (known && changes === 0) log.debug('A session that ended meanwhile was not saved');
       this.#stored.add(sess);
+      if (!known) this.#warnUnsentCookie(sess);
       callback(null);
     } catch (err) {
       callback(err);

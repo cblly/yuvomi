@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The log says why a sign-in does not take when the session cookie cannot be sent** (#4286). With
+  `SESSION_SECURE=true`, a request that does not arrive as HTTPS gets no session cookie. The server
+  now writes a warning that names `SESSION_SECURE` and `TRUST_PROXY`, at most once an hour.
+
 ## [2.105.0] - 2027-01-02
 
 ### Added
