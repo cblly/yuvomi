@@ -88,6 +88,9 @@ function axisGeometry(page, scope, except = null) {
       name: svg.getAttribute('aria-label') || svg.getAttribute('class'),
       shown: box.width > 0,
       svgLeft: box.left,
+      svgRight: box.right,
+      hostRight: /** @type {Element} */ (host).getBoundingClientRect().right
+        - parseFloat(getComputedStyle(/** @type {Element} */ (host)).borderRightWidth) - parseFloat(getComputedStyle(/** @type {Element} */ (host)).paddingRight),
       clipLeft: (clip ?? document.documentElement).getBoundingClientRect().left,
       // Die Breite, gegen die `100%` in `--chart-inset` rechnet: der Inhalt des Traegers, ohne sein Polster.
       hostWidth: host.clientWidth - parseFloat(getComputedStyle(host).paddingLeft) - parseFloat(getComputedStyle(host).paddingRight),
@@ -123,6 +126,9 @@ function assertFitted(chart, where, sharedWidest = null) {
   // Die Breite eines Worts haengt um wenige Pixel am Massstab, und der aendert sich mit dem Polster.
   assert.ok(chart.labelWidth >= widest - 8 && chart.labelWidth <= widest + 9,
     `${where}: "${chart.name}" traegt --chart-label-width ${chart.labelWidth}px, der breiteste Wert misst ${widest.toFixed(1)}px`);
+  // Das Polster des Gutters zaehlt zur Breite: rechts steht die Flaeche nirgends ueber (#1798).
+  assert.ok(chart.svgRight <= chart.hostRight + 0.5,
+    `${where}: "${chart.name}" ragt ${(chart.svgRight - chart.hostRight).toFixed(1)}px rechts aus seinem Traeger`);
   for (const label of chart.labels) {
     assert.ok(label.left >= chart.svgLeft - 0.5,
       `${where}: "${label.text}" beginnt ${(chart.svgLeft - label.left).toFixed(1)}px links von seinem Diagramm "${chart.name}"`);

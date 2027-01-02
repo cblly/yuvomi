@@ -333,8 +333,9 @@
   white-space: nowrap;
 }
 
+/* No width here: `svg.chart` (panel.css) sets it, minus the gutter inset. A
+ * `width: 100%` here would win from `@layer pages` and push the chart out on the right. */
 .health-chart {
-  width: 100%;
   height: auto;
   display: block;
 }
