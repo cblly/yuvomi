@@ -115,9 +115,9 @@ function seriesIdOf(row: Row | undefined): number | null {
 
 /**
  * The caller's reminders of one record, as text to compare. The routes store the
- * new time of a task, of a single event and of a synced series without moving
- * `remind_at` (the dialog of the app does that itself), and for a series of the
- * household they do move it. So it is measured, not assumed. Empty means there is none. Dismissed ones count as gone, as in the app.
+ * new time of a single event and of a synced series without moving `remind_at`
+ * (the dialog of the app does that itself); for a series of the household and
+ * mostly for a task they do move it. So it is measured, not assumed. Empty means there is none. Dismissed ones count as gone, as in the app.
  */
 function ownReminders(db: Database, type: 'task' | 'event', id: number, userId: number | null): string {
   const rows = db.prepare(`

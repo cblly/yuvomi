@@ -406,11 +406,14 @@ test('a moved record says that the reminder of the caller stayed where it was', 
   const task = seedTask();
   assert.ok(!('reminders_unchanged' in await call('update_task', { task_id: task, due_date: day(4) })));
   db.prepare("INSERT INTO reminders (entity_type, entity_id, remind_at, created_by) VALUES ('task', ?, ?, ?)").run(task, `${day(4)}T06:00:00`, OWNER);
-  const before = own('task', task);
   assert.ok(!('reminders_unchanged' in await call('update_task', { task_id: task, title: 'X', due_date: day(4) })));
-  assert.equal((await call('update_task', { task_id: task, due_date: day(5) })).reminders_unchanged, true);
-  assert.equal((await call('update_task', { task_id: task, due_time: '18:00' })).reminders_unchanged, true);
-  assert.deepEqual(own('task', task), before, 'the route leaves the reminder alone');
+  // Another day or time takes the reminder along (#4285), removing the time does not.
+  assert.ok(!('reminders_unchanged' in await call('update_task', { task_id: task, due_date: day(5) })));
+  assert.deepEqual(own('task', task), [{ remind_at: `${day(5)}T06:00:00` }]);
+  assert.ok(!('reminders_unchanged' in await call('update_task', { task_id: task, due_time: '18:00' })));
+  assert.deepEqual(own('task', task), [{ remind_at: `${day(5)}T14:00:00` }]);
+  assert.equal((await call('update_task', { task_id: task, due_time: null })).reminders_unchanged, true);
+  assert.deepEqual(own('task', task), [{ remind_at: `${day(5)}T14:00:00` }]);
   assert.ok(!('reminders_unchanged' in await call('update_task', { task_id: task, due_date: null })));
   assert.deepEqual(own('task', task), []);
 });
