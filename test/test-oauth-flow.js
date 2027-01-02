@@ -172,18 +172,24 @@ test('only what the person may do is granted, and only while they may use AI app
 
 test('a right or the permission taken away while the answer is stored: no connection', async () => {
   const person = people.addUser();
-  const loses = {
-    'the permission': () => people.allow(person, 'none'),
-    'a module': () => db.prepare(`INSERT INTO access_permissions (subject_type, subject_id, resource_type, resource_key, access)
-      VALUES ('user', ?, 'module', 'tasks', 'read')`).run(String(person)),
-    'the account': () => db.prepare('UPDATE users SET deactivated_at = ? WHERE id = ?').run(new Date().toISOString(), person),
-  };
-  for (const [name, take] of Object.entries(loses)) {
+  const tasks = (/** @type {string} */ access) => db.prepare(`INSERT INTO access_permissions (subject_type, subject_id, resource_type, resource_key, access)
+    VALUES ('user', ?, 'module', 'tasks', ?)`).run(String(person), access);
+  // Only a lost permission says "you may not"; a changed right lets the page read the request again.
+  /** @type {[string, () => unknown, string][]} */
+  const loses = [
+    ['the permission', () => people.allow(person, 'none'), 'not_allowed'],
+    ['the level of a module', () => tasks('read'), 'nothing_granted'],
+    ['a module', () => tasks('none'), 'nothing_granted'],
+    ['the account', () => db.prepare('UPDATE users SET deactivated_at = ? WHERE id = ?').run(new Date().toISOString(), person), 'not_allowed'],
+  ];
+  for (const [name, take, status] of loses) {
     people.allow(person);
+    db.prepare("DELETE FROM access_permissions WHERE subject_type = 'user' AND subject_id = ? AND resource_type = 'module'").run(String(person));
     const browser = createBrowser();
     const { id } = await app.open(browser, { ...app1, challenge: pkce().challenge });
     const decided = await duringTheAnswer(await oauth.currentProvider(), take, () => app.decide(browser, { id, userId: person, modules: { tasks: 'write' } }));
-    assert.deepEqual(decided, { status: 'not_allowed' }, name);
+    assert.deepEqual(decided, { status }, name);
+    assert.ok(await app.read(browser, id), `${name}: the request is still there to be read again`);
   }
   assert.equal(/** @type {any} */ (db.prepare('SELECT COUNT(*) AS n FROM oauth_connections WHERE user_id = ?').get(person)).n, 0);
   assert.equal(/** @type {any} */ (db.prepare("SELECT COUNT(*) AS n FROM oauth_records WHERE kind = 'Grant' AND connection_id IS NULL").get()).n, 0);

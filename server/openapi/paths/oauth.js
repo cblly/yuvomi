@@ -298,7 +298,7 @@ const CASE_REASONS = {
   '/api/v1/oauth/requests/{id}/decision': {
     post: `${GONE}, ${NOT_ALLOWED}, `
       + '`ai_connect_account_changed` (409, another account is signed in than the one the request was read with), '
-      + '`ai_connect_nothing_granted` (409, nothing of the choice can be shared), '
+      + '`ai_connect_nothing_granted` (409, nothing of the choice can be shared, or the rights changed while it was stored: read the request again), '
       + '`ai_connect_app_unreachable` (409, the description of the app could not be loaded; the request stays open)',
   },
   '/api/v1/oauth/connections/{id}': { delete: '`ai_connection_not_found` (404, no such connection for this person)' },

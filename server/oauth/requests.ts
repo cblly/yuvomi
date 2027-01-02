@@ -171,15 +171,16 @@ export function createRequestService({ database, provider: currentProvider }: Co
 
     const connection = database();
     return withTx(connection, (): DecisionResult => {
-      const discard = (status: 'not_found' | 'not_allowed' | 'signed_out'): DecisionResult => {
+      const discard = (status: Exclude<DecisionResult['status'], 'approved' | 'refused'>): DecisionResult => {
         connection.prepare("DELETE FROM oauth_records WHERE kind = 'Grant' AND id_hash = ?").run(grantHash);
         return { status };
       };
       // Asked again: the wait above is where an account can be switched off or lose a right, and where
       // signing out everywhere ends all connections: one made after that would outlive it.
       if (!stillSignedIn()) return discard('signed_out');
-      if (!mayUseAiConnection(connection, userId)
-        || JSON.stringify(grantable()) !== JSON.stringify(levels)) return discard('not_allowed');
+      if (!mayUseAiConnection(connection, userId)) return discard('not_allowed');
+      // A right changed meanwhile, up or down: the person is shown the request again before anything is given.
+      if (JSON.stringify(grantable()) !== JSON.stringify(levels)) return discard('nothing_granted');
       if (isAnswered(connection, id) || !mayStillAsk(connection, clientId)) return discard('not_found');
       const now = new Date().toISOString();
       const row = connection.prepare(`

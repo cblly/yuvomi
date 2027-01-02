@@ -565,7 +565,7 @@
 ["paths /api/v1/permissions/role/{familyRole}","b4e6dac2f000627df91d5039815cb9a8006bacfa8387b4e9a1d05861353bbeea"],
 ["paths /api/v1/permissions/user/{userId}","fff19b5357546f4a60e57dc4aafb8ceaea31ef422bc4be766f8a4ecff65c22c5"],
 ["paths /api/v1/oauth/requests/{id}","11c16741c3bf0cc1c39c58639646f48c99c9a191982cb787fa69a04c2e631984"],
-["paths /api/v1/oauth/requests/{id}/decision","4f4e8f2f53079caaef7dd4c7cc1efeef8a78ccf53e2148be43ba0b14985e007f"],
+["paths /api/v1/oauth/requests/{id}/decision","72d6658d9331a93ced2ce67003206cd37f2769b9f9d9d87f2d9748f5ddd607ed"],
 ["paths /api/v1/oauth/connections","cd776b49500b7aff5ef9f9becc3fcc55d52110a0a47b4f54ad91ab2e12907791"],
 ["paths /api/v1/oauth/status","b72f85d2bebcf9404928a3d6ab6ada30c1c1edbc618d9db291a09e391e92c239"],
 ["paths /api/v1/oauth/connections/{id}","8215bea4347a3fc5acf80825f1e1ab1bce032bf4ad807b6a3ed8c0fe61f13849"],
