@@ -66,6 +66,11 @@ function openConnections(database: OAuthDatabase): Row[] {
   `).all(epochSeconds()) as Row[]).filter(withinLifetime);
 }
 
+/** How many of one person's connections their sheet lists. */
+export function openConnectionCount(database: OAuthDatabase, userId: number): number {
+  return openConnections(database).filter((row) => row.user_id === userId).length;
+}
+
 export type ConnectionStatus = { enabled: boolean; blocked_reason: BaseUrlProblem | null; active_connections: number };
 
 /**

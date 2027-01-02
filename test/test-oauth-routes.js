@@ -460,6 +460,18 @@ test('a connection that can do nothing any more is neither listed nor counted, a
   assert.deepEqual(await seen(), [0, 0, 0]);
 });
 
+test('ending every session counts the connections the sheet lists, and ends them all', async () => {
+  endAll();
+  const gina = person();
+  const dead = await connected(gina);
+  db.prepare('UPDATE oauth_records SET expires_at = 1 WHERE connection_id = ?').run(dead.id);
+  await connected(gina);
+  db.prepare('DELETE FROM sessions WHERE json_extract(sess, \'$.userId\') = ?').run(gina.id);
+  assert.equal((await status()).active_connections, 1, 'within its lifetime, but without a code or token that works');
+  assert.equal(invalidateUserSessions(gina.id, ''), 1);
+  assert.deepEqual(connections().filter((/** @type {any} */ row) => row.user_id === gina.id && !row.revoked_at), []);
+});
+
 test('who sees the AI apps sheet: a member while it works, and as long as a connection of their own is open', async () => {
   endAll();
   const visible = async (/** @type {any} */ page) => (await page.ask('GET', '/api/v1/preferences')).json.data.ai_apps_visible;

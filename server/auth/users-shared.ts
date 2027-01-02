@@ -33,7 +33,7 @@ import { actorForAccount, authorize } from '../authorize/index.ts';
 import { MAX_AVATAR_DATA_LENGTH } from '../utils/avatar-limits.js';
 import * as passkeys from '../services/passkeys.js';
 import { inviteService } from '../services/invites.js';
-import { withinLifetime } from '../oauth/lifetimes.ts';
+import { openConnectionCount } from '../oauth/connections.ts';
 import { revokeConnections } from '../oauth/revoke.ts';
 
 type SyncFamilyMemberArtifactsOptions = {
@@ -475,10 +475,9 @@ export function updateUserRoleSessions(userId: number, role: string) {
 
 /** Ends the AI app connections of a person; how many of them still worked. */
 function endConnections(database: ReturnType<typeof db.get>, userId: number): number {
-  const open: { created_at: string; last_used_at: string | null }[] = database
-    .prepare('SELECT created_at, last_used_at FROM oauth_connections WHERE user_id = ? AND revoked_at IS NULL').all(userId);
+  const listed = openConnectionCount(database, userId);
   revokeConnections(database, { userId });
-  return open.filter(withinLifetime).length;
+  return listed;
 }
 
 /**
