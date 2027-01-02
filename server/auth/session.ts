@@ -246,7 +246,6 @@ export function assertSessionSecret(env: NodeJS.ProcessEnv) {
   }
 }
 
-/** Der Store der Fassade; jede Ladung von server/auth.js legt ihren eigenen an. */
 /**
  * Is this browser still signed in as this person? For a write behind an `await`:
  * the request was admitted while the session counted, and it can end meanwhile
@@ -257,6 +256,7 @@ export function isSignedIn(sid: string, userId: number): boolean {
   return Boolean(row) && JSON.parse(row.sess).userId === userId;
 }
 
+/** Der Store der Fassade; jede Ladung von server/auth.js legt ihren eigenen an. */
 export function createSessionStore() {
   return new BetterSQLiteStore();
 }
