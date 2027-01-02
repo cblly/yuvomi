@@ -113,10 +113,12 @@ before(async () => {
   });
   page.on('pageerror', (err) => pageErrors.push(String(err)));
   await page.goto('http://probe.local/probe.html', { waitUntil: 'load' });
-  // Die echten Texte (de): die Griffe nennen ihre Position im Klartext, und
-  // nur so ist sie messbar.
-  await page.evaluate(async () => { const i18n = '/i18n.js'; const { initI18n } = await import(i18n); await initI18n(); });
+  await initTexts();
 });
+
+// Die echten Texte (de): die Griffe nennen ihre Position im Klartext, und
+// nur so ist sie messbar.
+const initTexts = () => page.evaluate(async () => { const i18n = '/i18n.js'; const { initI18n } = await import(i18n); await initI18n(); });
 
 after(async () => {
   await browser?.close();
@@ -639,6 +641,74 @@ test('Summenzeile im Umbruch: kein Trennzeichen am Zeilenrand, die drei Paare bl
   }
   assert.ok(wrapped > 0, 'die Sonde hat einen Umbruch gesehen');
   assert.deepEqual(failures, []);
+});
+
+// --------------------------------------------------------------------------
+// Etiketten auf dem Telefon (#1504)
+// --------------------------------------------------------------------------
+
+test('Etiketten stehen auch auf dem Telefon da und kuerzen mit Auslassung, Menge und Preis bleiben ganz (#1504)', async () => {
+  const list = [
+    item(1, 'Milch', 'Milch', { quantity: '2', tags: ['bio'] }),
+    item(2, 'Eier', 'Milch', { quantity: '6', tags: ['Wocheneinkauf vom Hofladen', 'angebot'] }),
+    item(3, 'Kaese', 'Milch', { quantity: '1 Packung', price_cents: 12999, planned_store_id: 1, tags: ['Wocheneinkauf', 'bio'] }),
+    item(4, 'Butter', 'Milch', { quantity: '2' }),
+    item(5, 'Quark', 'Milch', { quantity: '2', planned_store_id: 1 }),
+  ];
+  // Ein Telefon, auf jeder Maschine: ohne schwebenden Zeiger steht der Griff nur im
+  // Sortiermodus (list-row.css), und er nimmt der Textspalte Breite. Der Wechsel zu
+  // `hasTouch` laedt die Seite neu.
+  const phone = { height: 844, isMobile: true, hasTouch: true };
+  try {
+    await page.setViewport({ width: 320, ...phone });
+    await initTexts();
+    for (const width of [320, 360, 390, 414, 800]) {
+      await page.setViewport({ width, ...phone });
+      await setup(list);
+      await page.evaluate(() => {
+        const { s } = /** @type {any} */ (window);
+        s.state.stores = [{ id: 1, name: 'Bioladen am Marktplatz' }];
+        s.updateItemsList(document.getElementById('c'));
+      });
+      assert.equal(await page.$eval('.list-row__drag', (/** @type {Element} */ el) => el.checkVisibility()), false,
+        `${width}px: gemessen wird das Telefon ausserhalb des Sortiermodus`);
+      const seen = await page.evaluate(() => [...document.querySelectorAll('.shopping-item')].map((/** @type {Element} */ row) => {
+        const meta = /** @type {Element} */ (row.querySelector('.list-row__meta')).getBoundingClientRect();
+        const inside = (/** @type {Element} */ el) => {
+          const r = el.getBoundingClientRect();
+          return r.left >= meta.left - 0.5 && r.right <= meta.right + 0.5 && r.top >= meta.top - 0.5 && r.bottom <= meta.bottom + 0.5;
+        };
+        return {
+          height: Math.round(row.getBoundingClientRect().height),
+          amountWhole: [...row.querySelectorAll('.shopping-item__quantity, .shopping-item__price')].every(inside),
+          stores: [...row.querySelectorAll('.shopping-item__planned-store')].map((/** @type {Element} */ el) => el.getBoundingClientRect().width),
+          tags: [...row.querySelectorAll('.list-row__tag')].map((/** @type {Element} */ tag) => ({
+            shown: tag.checkVisibility() && inside(tag),
+            width: tag.getBoundingClientRect().width,
+            cut: tag.scrollWidth > tag.clientWidth,
+            // Die Auslassung zeichnet nur ein Block-Kasten; in einem Flex-Kasten wird der Text stumm abgeschnitten.
+            ellipsis: getComputedStyle(tag).textOverflow === 'ellipsis' && !getComputedStyle(tag).display.includes('flex'),
+          })),
+        };
+      }));
+      for (const [i, row] of seen.entries()) {
+        assert.ok(row.amountWhole, `${width}px, Zeile ${i + 1}: Menge und Preis stehen ganz da`);
+        for (const store of row.stores) assert.ok(store >= 28, `${width}px, Zeile ${i + 1}: geplanter Laden ${store}px ist mehr als eine leere Pille`);
+        for (const tag of row.tags) {
+          assert.ok(tag.shown, `${width}px, Zeile ${i + 1}: das Etikett steht da`);
+          assert.ok(tag.width >= 28, `${width}px, Zeile ${i + 1}: Etikett ${tag.width}px ist mehr als ein leerer Punkt`);
+          assert.ok(!tag.cut || tag.ellipsis, `${width}px, Zeile ${i + 1}: gekuerzt nur mit Auslassung`);
+        }
+      }
+      assert.equal(seen[2].stores.length, 1, `${width}px: die volle Zeile traegt den geplanten Laden`);
+      assert.equal(seen[4].height, seen[3].height, `${width}px: ein langer Ladenname kuerzt, statt die Zeile hoeher zu machen`);
+      assert.equal(seen[0].tags[0].cut, false, `${width}px: "bio" steht ungekuerzt da`);
+      assert.equal(seen[0].height, seen[3].height, `${width}px: ein kurzes Etikett macht die Zeile nicht hoeher`);
+    }
+  } finally {
+    await page.setViewport({ width: 390, height: 844 });
+    await initTexts();
+  }
 });
 
 test('Keine Seite hat geworfen', () => {

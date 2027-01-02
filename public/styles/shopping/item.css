@@ -206,21 +206,33 @@
   white-space: nowrap;
 }
 
-/* DAS ETIKETT IST EINE FRAGE DER BREITE, NICHT DES GERÄTS - dieselbe Regel und
- * dieselbe Schwelle wie am Etikett der Aufgabenzeile, weil es dieselbe Spalte
- * in derselben Grammatik ist.
+/* DAS ETIKETT STEHT AUF JEDER BREITE (#1504). Beim Einkaufen entscheidet es den
+ * Griff ins Regal ("bio", "Angebot"). Unter 420px Traegerbreite nehmen Etikett
+ * und geplanter Laden, was die Zeile uebrig laesst, und kuerzen mit Auslassung.
+ * Passen nicht einmal ein paar Zeichen, bricht die Metazeile um, statt Menge
+ * und Preis aus der Spalte zu schieben.
  *
- * GEMESSEN bei 390px: die Textspalte hat 158px. Menge („250 g") und ein
- * Etikett („Wocheneinkauf") sind zusammen breiter, und was dann kappt, ist das
- * Etikett - eine Angabe, die aus einer fremden CalDAV-Liste gespiegelt ist und
- * hier nichts steuert. Ab 420px Trägerbreite steht es. */
-.shopping-item .list-row__tag {
-  display: none;
-}
+ * `inline-block`, weil `text-overflow` am Flex-Kasten von `.tag` nicht greift. */
+@container list-rows (max-width: 419.98px) {
+  .shopping-item .list-row__meta {
+    flex-wrap: wrap;
+  }
 
-@container list-rows (min-width: 420px) {
+  .shopping-item .list-row__tag,
+  .shopping-item .shopping-item__planned-store {
+    flex: 1 1 5ch;
+    min-width: 5ch;
+    max-width: max-content;
+  }
+
+  /* Zentriert: ein kurzes Wort ist schmaler als die Untergrenze. */
   .shopping-item .list-row__tag {
-    display: inline-flex;
+    display: inline-block;
+    text-align: center;
+  }
+
+  .shopping-item .list-row__tag--more {
+    flex: 0 0 auto;
   }
 }
 

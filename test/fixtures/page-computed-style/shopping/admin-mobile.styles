@@ -1665,6 +1665,7 @@ main#component-root.has-kitchen-tabs
                       min-height: auto
                       overflow-x: hidden
                       overflow-y: hidden
+                      flex-wrap: wrap
                       align-items: center
                       row-gap: 4px
                       column-gap: 4px
@@ -2331,6 +2332,7 @@ main#component-root.has-kitchen-tabs
                       min-height: auto
                       overflow-x: hidden
                       overflow-y: hidden
+                      flex-wrap: wrap
                       align-items: center
                       row-gap: 4px
                       column-gap: 4px
@@ -2371,9 +2373,11 @@ main#component-root.has-kitchen-tabs
                           min-height: auto
                           line-height: 13px
                       span.list-row__tag.tag
-                        display: none
+                        display: block
                         box-sizing: border-box
-                        max-width: 224px
+                        min-width: 33.3691px
+                        max-width: max-content
+                        min-height: auto
                         padding-top: 2px
                         padding-right: 8px
                         padding-bottom: 2px
@@ -2386,17 +2390,22 @@ main#component-root.has-kitchen-tabs
                         overflow-x: hidden
                         overflow-y: hidden
                         text-overflow: ellipsis
+                        flex-grow: 1
+                        flex-basis: 33.3691px
                         align-items: center
                         row-gap: 4px
                         column-gap: 4px
                         font-size: 12px
                         font-weight: 500
                         line-height: 16.8px
+                        text-align: center
                         white-space: nowrap
                       span.list-row__tag.list-row__tag--more.tag
-                        display: none
+                        display: block
                         box-sizing: border-box
-                        max-width: 224px
+                        min-width: 33.3691px
+                        max-width: max-content
+                        min-height: auto
                         padding-top: 2px
                         padding-right: 8px
                         padding-bottom: 2px
@@ -2409,12 +2418,14 @@ main#component-root.has-kitchen-tabs
                         overflow-x: hidden
                         overflow-y: hidden
                         text-overflow: ellipsis
+                        flex-shrink: 0
                         align-items: center
                         row-gap: 4px
                         column-gap: 4px
                         font-size: 12px
                         font-weight: 500
                         line-height: 16.8px
+                        text-align: center
                         white-space: nowrap
                   div.list-row__actions
                     display: flex
@@ -2790,6 +2801,7 @@ main#component-root.has-kitchen-tabs
                       min-height: auto
                       overflow-x: hidden
                       overflow-y: hidden
+                      flex-wrap: wrap
                       align-items: center
                       row-gap: 4px
                       column-gap: 4px
@@ -3171,6 +3183,7 @@ main#component-root.has-kitchen-tabs
                       min-height: auto
                       overflow-x: hidden
                       overflow-y: hidden
+                      flex-wrap: wrap
                       align-items: center
                       row-gap: 4px
                       column-gap: 4px
@@ -3198,9 +3211,11 @@ main#component-root.has-kitchen-tabs
                           flex-shrink: 0
                           line-height: 13px
                       span.list-row__tag.tag
-                        display: none
+                        display: block
                         box-sizing: border-box
-                        max-width: 224px
+                        min-width: 33.3691px
+                        max-width: max-content
+                        min-height: auto
                         padding-top: 2px
                         padding-right: 8px
                         padding-bottom: 2px
@@ -3213,12 +3228,15 @@ main#component-root.has-kitchen-tabs
                         overflow-x: hidden
                         overflow-y: hidden
                         text-overflow: ellipsis
+                        flex-grow: 1
+                        flex-basis: 33.3691px
                         align-items: center
                         row-gap: 4px
                         column-gap: 4px
                         font-size: 12px
                         font-weight: 500
                         line-height: 16.8px
+                        text-align: center
                         white-space: nowrap
                   div.list-row__actions
                     display: flex
