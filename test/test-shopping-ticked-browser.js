@@ -403,9 +403,18 @@ test('Umsortieren in der Pause nennt auch die Zeile, die noch im Abschnitt warte
   await setup([item(1, 'Apfel', 'Obst'), item(2, 'Birne', 'Obst'), item(3, 'Kiwi', 'Obst', { is_checked: 1 })],
     { tickedOpen: true, reducedMotion: true });
   await page.click(check(3)); // zurueckgeholt, wartet im Abschnitt
-  await page.focus('.swipe-row[data-swipe-id="1"] .list-row__drag');
-  await page.keyboard.press('ArrowDown');
-  await wait(200);
+  // Ohne schwebenden Zeiger steht der Griff nur im Sortiermodus (list-row.css), und
+  // `focus()` auf einen verborgenen Knopf tut still nichts.
+  const grip = '.swipe-row[data-swipe-id="1"] .list-row__drag';
+  await page.$eval('.shopping-page', (/** @type {Element} */ el) => el.classList.add('is-sorting'));
+  try {
+    assert.equal(await page.$eval(grip, (/** @type {Element} */ el) => el.checkVisibility()), true, 'der Griff steht da');
+    await page.focus(grip);
+    await page.keyboard.press('ArrowDown');
+    await wait(200);
+  } finally {
+    await page.$eval('.shopping-page', (/** @type {Element} */ el) => el.classList.remove('is-sorting'));
+  }
   const reorder = api.log.filter((c) => c.path.endsWith('/items/reorder'));
   assert.equal(reorder.length, 1);
   assert.deepEqual(reorder[0].body, { category: 'Obst', order: [2, 1, 3] },
