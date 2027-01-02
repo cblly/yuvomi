@@ -384,9 +384,11 @@ test('task: a new household time zone moves the reminder to the new 09:00', asyn
   const { anna } = setup();
   await personal(anna, DAY_LEAD);
   const { id } = await task(anna);
-  assert.equal(await mine(anna, id), `${dayKey(9)}T09:00:00`);
+  // Read before the switch: from 15:00 UTC on, "today" in Tokyo is the next day.
+  const day = dayKey(9);
+  assert.equal(await mine(anna, id), `${day}T09:00:00`);
   config('household_timezone', 'Asia/Tokyo');
-  assert.equal(await mine(anna, id), `${dayKey(9)}T00:00:00`);
+  assert.equal(await mine(anna, id), `${day}T00:00:00`);
 });
 
 test('task: a routine that moves on has one default reminder, for its new turn', async () => {
