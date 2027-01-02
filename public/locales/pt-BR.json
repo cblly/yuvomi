@@ -7791,7 +7791,7 @@
         "toOverview": "Ir para o painel",
         "reload": "Recarregar a página",
         "loadFailedTitle": "Não foi possível carregar a solicitação",
-        "unreachableRetry": "O app não pode ser acessado agora. Aguarde 30 segundos e tente novamente.",
+        "unreachableRetry": "O app não está acessível no momento. Aguarde 30 segundos e tente novamente.",
         "goneTitle": "Esta solicitação não existe mais",
         "goneText": "Ela expirou, já foi respondida ou foi iniciada em outro navegador. Inicie a conexão novamente no app de IA.",
         "notAllowedTitle": "Sua conta não pode conectar apps de IA",

@@ -8009,7 +8009,7 @@
         "notAllowedTitle": "Váš účet nesmí připojovat aplikace AI",
         "notAllowedText": "Pokud to chcete změnit, obraťte se na správce domácnosti.",
         "unreachableTitle": "Aplikace není dostupná",
-        "unreachableText": "Yuvomi nemohlo načíst údaje o aplikaci. Počkejte 30 sekund a spusťte připojení v aplikaci s AI znovu.",
+        "unreachableText": "Yuvomi nemohlo načíst údaje aplikace. Počkejte 30 sekund a spusťte připojení v aplikaci AI znovu.",
         "unknownAppTitle": "Tato aplikace tu není zaregistrovaná",
         "unknownAppText": "Zkontrolujte údaje v aplikaci AI nebo se obraťte na správce domácnosti.",
         "badRequestTitle": "Žádost aplikace je chybná",

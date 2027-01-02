@@ -7797,7 +7797,7 @@
         "notAllowedTitle": "Je account mag geen AI-apps koppelen",
         "notAllowedText": "Vraag het de beheerder van je huishouden als je dit wilt veranderen.",
         "unreachableTitle": "De app is niet bereikbaar",
-        "unreachableText": "Yuvomi kon de gegevens van de app niet laden. Wacht 30 seconden en start de verbinding opnieuw in de AI-app.",
+        "unreachableText": "Yuvomi kon de gegevens van de app niet laden. Wacht 30 seconden en start de koppeling opnieuw in de AI-app.",
         "unknownAppTitle": "Deze app is hier niet ingevoerd",
         "unknownAppText": "Controleer de gegevens in de AI-app of vraag het de beheerder van je huishouden.",
         "badRequestTitle": "Het verzoek van de app klopt niet",

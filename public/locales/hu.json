@@ -7797,7 +7797,7 @@
         "notAllowedTitle": "A fiókoddal nem kapcsolhatsz össze AI-alkalmazást",
         "notAllowedText": "Ha ezen változtatnál, fordulj a háztartás rendszergazdájához.",
         "unreachableTitle": "Az alkalmazás nem érhető el",
-        "unreachableText": "A Yuvomi nem tudta betölteni az alkalmazás adatait. Várj 30 másodpercet, és indítsd újra a kapcsolódást az AI-alkalmazásban.",
+        "unreachableText": "A Yuvomi nem tudta betölteni az alkalmazás adatait. Várj 30 másodpercet, majd indítsd újra az összekapcsolást az AI-alkalmazásban.",
         "unknownAppTitle": "Ez az alkalmazás itt nincs felvéve",
         "unknownAppText": "Ellenőrizd az adatokat az AI-alkalmazásban, vagy fordulj a háztartás rendszergazdájához.",
         "badRequestTitle": "Az alkalmazás kérése hibás",

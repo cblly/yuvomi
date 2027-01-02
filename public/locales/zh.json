@@ -7777,7 +7777,7 @@
         "mealsHint": "也包括食谱和已连接的食谱服务。",
         "writeHint": "如果应用可以更改，它也可以创建和删除条目。",
         "outOfReach": "还请求了以下内容，但您的账户无法共享：{{modules}}",
-        "readOnly": "应用还请求修改权限，但你的账户只能读取：{{modules}}",
+        "readOnly": "应用还请求修改权限，但您的账户只能读取：{{modules}}",
         "nothingTitle": "没有您可以共享的内容",
         "nothingText": "您的账户无权访问所请求的内容。",
         "knowTitle": "须知",

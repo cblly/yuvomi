@@ -7797,7 +7797,7 @@
         "notAllowedTitle": "Ditt konto får inte ansluta AI-appar",
         "notAllowedText": "Fråga administratören för ditt hushåll om du vill ändra det.",
         "unreachableTitle": "Appen går inte att nå",
-        "unreachableText": "Yuvomi kunde inte hämta appens uppgifter. Vänta 30 sekunder och starta anslutningen igen i AI-appen.",
+        "unreachableText": "Yuvomi kunde inte ladda appens uppgifter. Vänta 30 sekunder och starta anslutningen på nytt i AI-appen.",
         "unknownAppTitle": "Appen är inte registrerad här",
         "unknownAppText": "Kontrollera uppgifterna i AI-appen eller fråga administratören för ditt hushåll.",
         "badRequestTitle": "Appens begäran är felaktig",
