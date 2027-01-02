@@ -47,7 +47,7 @@ export function openOverrideEditModal(group: OverrideGroup) {
   const primaryTypeId = entries[0]?.shift_type_id ?? null;
   const hasTypes = scheduleMod.state.types.length > 0;
   const addButton = hasTypes
-    ? html`<button type="button" class="btn btn--secondary schedule-override-entries__add" data-action="add-override-entry-row"><i data-lucide="plus" aria-hidden="true"></i><span>${t('schedule.addOverrideEntry')}</span></button>`
+    ? html`<button type="button" class="btn btn--secondary" data-action="add-override-entry-row"><i data-lucide="plus" aria-hidden="true"></i>${t('schedule.addOverrideEntry')}</button>`
     : nothing;
   const entriesSection = html`<div class="form-field schedule-override-entries-field">
     <span class="form-label">${t('schedule.overrideEntries')}</span>

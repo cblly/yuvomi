@@ -259,8 +259,8 @@
   min-width: 0;
 }
 
-.schedule-override-entries__add {
-  width: fit-content;
+.schedule-override-entries-field > .btn {
+  align-self: flex-start;
 }
 
 .schedule-day-row-fields {
