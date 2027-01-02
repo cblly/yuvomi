@@ -1193,6 +1193,19 @@ test('#1699: Woche und Monat zeichnen je Tag ein Band vom kleinsten zum groesste
   assert.match(svg, /health\.vitals\.bandValue/, 'Tooltip und Tabelle nennen die Spanne');
 });
 
+test('#1798: viele Messungen an Nachbartagen bleiben einzelne Balken', () => {
+  const rows = [15, 16].flatMap((day) => Array.from({ length: 8 }, (_, k) => (
+    { id: day * 10 + k, type: 'bp', value_num: 130, value_num2: 85, unit: 'mmHg', measured_at: `2026-09-${day}T${String(7 + k * 2).padStart(2, '0')}:00` })));
+  const s = computeVitalSeries(rows, { type: 'bp', range: 'month', anchor: '2026-09-27', today: '2026-10-05' });
+  const svg = markupOf(health.chartMarkup(/** @type {import('../public/pages/health/format.ts').VitalMetric} */ (/** @type {unknown} */ (vitalMetric('bp'))), s));
+  const bars = [...svg.matchAll(/<line class="health-chart__bp" x1="([\d.]+)"[^>]*stroke-width="([\d.]+)"/g)].map((m) => ({ x: Number(m[1]), width: Number(m[2]) }));
+  assert.equal(bars.length, 16);
+  bars.slice(1).forEach((bar, i) => {
+    const room = bar.x - bars[i].x - (bar.width + bars[i].width) / 2;
+    assert.ok(room > 0.5, `Balken ${i} und ${i + 1} beruehren sich (Luft ${room.toFixed(2)})`);
+  });
+});
+
 test('#1798: Blutdruck in Woche/Monat ist ein Balken JE MESSUNG von diastolisch bis systolisch', () => {
   const rows = [
     { id: 1, type: 'bp', value_num: 130, value_num2: 85, value_num3: 70, measured_at: '2026-09-15T07:00' },

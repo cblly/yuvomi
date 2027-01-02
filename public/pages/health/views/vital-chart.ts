@@ -179,8 +179,9 @@ function axisChartMarkup(metric: VitalMetric, series: VitalSeries, geo: ChartGeo
         // Ein Wert ohne Paar faellt auf einen Punkt zurueck.
         return svg`<circle class="health-chart__bp-point" cx="${x1}" cy="${y((sys ?? dia)!).toFixed(1)}" r="3.5" fill="${color}"><title>${title}</title></circle>`;
       }
-      // Stehen mehrere Balken an einem Tag, werden sie schmaler statt sich zu beruehren.
-      const width = n > 1 ? Math.max(2, Math.min(6, gap / 2)) : 6;
+      // Stehen mehrere Balken an einem Tag, werden sie schmaler statt sich zu beruehren:
+      // halb so breit wie ihr Abstand, auch wenn das unter zwei Einheiten liegt.
+      const width = n > 1 ? Math.min(6, gap / 2) : 6;
       hasBar = true;
       return svg`<line class="health-chart__bp" x1="${x1}" x2="${x1}" y1="${y(Math.max(sys, dia)).toFixed(1)}" y2="${y(Math.min(sys, dia)).toFixed(1)}" stroke="${color}" stroke-width="${width.toFixed(1)}"><title>${title}</title></line>`;
     });
