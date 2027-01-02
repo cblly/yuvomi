@@ -236,6 +236,14 @@ h1, h2, h3, h4, h5, h6 {
     --motion-blend: var(--duration-sm);
   }
 
+  /* Toasts und der selbstgebaute Dialog (Symbolwahl im Kalender) blenden wie
+   * Blatt und Popover (#1508). Nur `div`: das geteilte Modal ist ein
+   * <dialog> und blendet per Web Animations. */
+  .toast,
+  div.modal-overlay {
+    --motion-blend: var(--duration-sm);
+  }
+
   /* Der Zeitraum-Wisch (R21, D2): kein Zug, aber der neue Zeitraum blendet ein
    * (`period-swipe-fade`, layout.css) - reine Deckkraft, keine Wegstrecke. */
   .period-swipe-in--fade {

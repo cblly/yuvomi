@@ -426,6 +426,22 @@ test('der angedockte Titel blendet ein und aus und nimmt seinen Platz diskret', 
   assert.deepEqual(starts.map((m) => declarations(m?.[2] ?? '').map((d) => `${d.prop}: ${d.value}`)), [['opacity: 0']]);
 });
 
+test('#1508: unter reduzierter Bewegung blenden Toast und selbstgebauter Dialog, statt hart zu schneiden', () => {
+  const css = motion();
+  for (const selector of ['.toast', '.toast.toast--out', 'div.modal-overlay']) {
+    const built = builtFrom(selector);
+    for (const env of [PHONE, DESKTOP]) {
+      const run = runOf(css, built.el, query(built, css, reduced(env)));
+      assert.ok(run, `${selector}: keine Animation`);
+      assert.deepEqual([run.ms, moved(run.name)], [ms('--duration-sm'), ['opacity']], `${selector}: ${run.name}`);
+    }
+  }
+  // Ausgang heisst Ausgang: ein gehender Toast endet unsichtbar, und ohne reduzierte Bewegung bleibt die Fahrt.
+  const out = builtFrom('.toast.toast--out');
+  assert.equal(frames(runOf(css, out.el, query(out, css, reduced(PHONE)))?.name ?? '').get(100)?.get('opacity'), '0');
+  assert.ok(moved(runOf(css, out.el, query(out, css, PHONE))?.name ?? '').includes('transform'));
+});
+
 const FAB = '<button type="button" class="page-fab"><svg></svg><span class="page-fab__label">Neu</span></button>';
 
 test('R18: fab-in ist die Ankunft eines FAB, nicht jeder Seite; und seine Reserve in der Kapsel steht immer', async () => { await withShell({}, ({ doc, app }) => {

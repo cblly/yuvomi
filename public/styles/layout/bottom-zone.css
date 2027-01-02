@@ -582,4 +582,24 @@ html:has(.search-overlay--visible) .bulk-pill-layer {
   to   { opacity: 0; transform: scale(0.95) translateY(4px); }
 }
 
+/* Reduzierte Bewegung: der Toast blendet nur (Dauer: `--motion-blend` in
+ * reset.css). Sein `animationend` raeumt ihn ab, also nach der Blende. */
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation-name: toast-fade-in;
+  }
+
+  .toast--out {
+    animation-name: toast-fade-out;
+  }
+}
+
+@keyframes toast-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes toast-fade-out {
+  to { opacity: 0; }
+}
+
 }

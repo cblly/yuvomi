@@ -1436,6 +1436,8 @@ das Verhaeltnis haelt.
   in `test:motion` (`except` der Regeln in der Tabelle `RULES`, jede mit Grund). Eintritt darf federn, Austritt ist
   kuerzer und ohne Ueberschwinger; im Arbeitsfluss laeuft nichts laenger als 300ms. Unter
   reduzierter Bewegung gilt EINE "aus"-Konvention: `0s` aus `reset.css`, kein `0.01ms` daneben.
+  Was stattdessen nur blendet (`--duration-sm`), meldet sich dort ab: Blatt, Suche, Popover,
+  Dialoge und Toasts (#1508).
   **Spinner (R21, D12):** EINE Statusdrehung (`@keyframes status-spin`, layout.css) in EINEM
   Tempo (`--spin-period`, 700ms) - vorher Knopf 550, Anmeldung 700, Dokumentvorschau 800ms. Ein
   Spinner ist Statusbewegung und dreht unter reduzierter Bewegung weiter (Abmeldung per
