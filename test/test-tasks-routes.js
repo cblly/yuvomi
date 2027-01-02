@@ -2090,6 +2090,83 @@ test('#2705: eine weggeklickte Erinnerung eines anderen wird nicht als verloren 
 });
 
 // --------------------------------------------------------
+// #4285: a moved due time takes every member's reminder along
+// --------------------------------------------------------
+/** @param {import('node:test').TestContext} t @param {string} now */
+function berlinAt(t, now) {
+  db.prepare("INSERT INTO sync_config (key, value) VALUES ('household_timezone', 'Europe/Berlin') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(now) });
+  t.after(() => db.prepare("DELETE FROM sync_config WHERE key = 'household_timezone'").run());
+}
+
+/** @param {number|bigint} taskId @param {number|bigint} userId @param {string} at @param {{ pushed?: string | null, dismissed?: number }} [state] */
+function remindAt(taskId, userId, at, { pushed = null, dismissed = 0 } = {}) {
+  db.prepare("INSERT INTO reminders (entity_type, entity_id, remind_at, created_by, pushed_at, dismissed) VALUES ('task', ?, ?, ?, ?, ?)")
+    .run(taskId, at, userId, pushed, dismissed);
+}
+
+/** @param {number|bigint} taskId @param {number|bigint} userId */
+const reminderOf = (taskId, userId) => ({ ...db.prepare(`
+  SELECT remind_at, pushed_at, dismissed FROM reminders WHERE entity_type = 'task' AND entity_id = ? AND created_by = ?
+`).get(taskId, userId) });
+
+/** @param {number|bigint} id @param {object} body */
+async function moveDue(id, body) {
+  const r = await call('PUT', `/${id}`, { as: { id: ALICE, role: 'admin' }, body });
+  assert.equal(r.status, 200);
+}
+
+test('#4285: another member moves the due time, and each reminder keeps its distance', async (t) => {
+  berlinAt(t, '2026-11-10T09:00:00Z');
+  const id = await dueTask('Bring the bins out');
+  remindAt(id, BOB, '2026-11-13T17:00:00');   // at the due time, 18:00 in Berlin
+  remindAt(id, ALICE, '2026-11-12T17:00:00'); // one day before
+  await moveDue(id, { due_time: '18:15' });
+  assert.equal(reminderOf(id, BOB).remind_at, '2026-11-13T17:15:00');
+  assert.equal(reminderOf(id, ALICE).remind_at, '2026-11-12T17:15:00');
+  await moveDue(id, { due_date: '2026-11-12', due_time: '08:00' });
+  assert.equal(reminderOf(id, BOB).remind_at, '2026-11-12T07:00:00', 'earlier works the same way');
+  await moveDue(id, { title: 'Bring all bins out', due_date: '2026-11-12', due_time: '08:00' });
+  assert.equal(reminderOf(id, BOB).remind_at, '2026-11-12T07:00:00', 'the same due time moves nothing');
+});
+
+test('#4285: across a clock change the distance to the due time stays', async (t) => {
+  berlinAt(t, '2026-10-20T09:00:00Z');
+  const r = await call('POST', '/', { as: { id: ALICE, role: 'admin' }, body: { title: 'Clocks', due_date: '2026-10-24', due_time: '18:00' } });
+  remindAt(r.body.data.id, BOB, '2026-10-24T15:00:00'); // one hour before, summer time
+  await moveDue(r.body.data.id, { due_date: '2026-10-26' });
+  assert.equal(reminderOf(r.body.data.id, BOB).remind_at, '2026-10-26T16:00:00');
+});
+
+test('#4285: an added or removed time moves no reminder, only another day does', async (t) => {
+  berlinAt(t, '2026-11-10T09:00:00Z');
+  const id = await dueTask('Call the plumber');
+  remindAt(id, BOB, '2026-11-13T17:00:00');
+  await moveDue(id, { due_time: null });
+  assert.equal(reminderOf(id, BOB).remind_at, '2026-11-13T17:00:00');
+  await moveDue(id, { due_date: '2026-11-15', due_time: '12:00' });
+  assert.equal(reminderOf(id, BOB).remind_at, '2026-11-15T17:00:00');
+});
+
+test('#4285: a reminder set after the due time stays where it is', async (t) => {
+  berlinAt(t, '2026-11-10T09:00:00Z');
+  const id = await dueTask('Water the plants');
+  remindAt(id, BOB, '2026-11-14T08:00:00');
+  await moveDue(id, { due_date: '2026-11-12' });
+  assert.equal(reminderOf(id, BOB).remind_at, '2026-11-14T08:00:00');
+});
+
+test('#4285: a reminder that already rang rings again only at a time still to come', async (t) => {
+  berlinAt(t, '2026-11-13T17:30:00Z');
+  const id = await dueTask('Pick up the parcel');
+  remindAt(id, BOB, '2026-11-13T17:00:00', { pushed: '2026-11-13T17:00:03.000Z', dismissed: 1 });
+  await moveDue(id, { due_time: '18:10' });
+  assert.deepEqual(reminderOf(id, BOB), { remind_at: '2026-11-13T17:10:00', pushed_at: '2026-11-13T17:00:03.000Z', dismissed: 1 });
+  await moveDue(id, { due_date: '2026-11-14' });
+  assert.deepEqual(reminderOf(id, BOB), { remind_at: '2026-11-14T17:10:00', pushed_at: null, dismissed: 0 });
+});
+
+// --------------------------------------------------------
 // #2705, Review: „Rueckgaengig" und die eigene, schon gemeldete Erinnerung
 // --------------------------------------------------------
 // PUT /reminders schreibt nach dem Loeschen durch den Trigger frische Zeilen

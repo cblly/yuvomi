@@ -50,7 +50,7 @@ import {
   DOC_VISIBLE_SQL,
   loadTaskDocuments,
 } from './core.ts';
-import { moveRoutinesOn, routineFields, savedTurn } from '../../services/routines.ts';
+import { moveRoutinesOn, moveTaskReminders, routineFields, savedTurn } from '../../services/routines.ts';
 import { seriesHistory } from '../../services/task-completions.js';
 import { detachSubtasks, subtasksOf } from './detach.ts';
 import {
@@ -983,6 +983,7 @@ export function registerTaskUpdateRoute(router: any) {
              // Aufgabe steht (wie im Einkauf, shopping.js).
              category,
              pathId(req));
+      moveTaskReminders(db.get(), task.id, task, { due_date, due_time });
       setAssignments(db.get(), task.id, userIds);
       // Rotation nur bei ausdruecklichem Feld schreiben (#647: nicht
       // mitgeschickt heisst nicht angefasst); null loescht Modus und Pool.

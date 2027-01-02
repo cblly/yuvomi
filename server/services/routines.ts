@@ -46,6 +46,39 @@ export function shiftRemindAt(stored: string, days: number, zone: string): strin
   return localToUTCPrecise(`${shiftDateKey(wall.date, days)}T${wall.time}`, zone).slice(0, 19);
 }
 
+type Due = { due_date: string | null; due_time: string | null };
+
+/**
+ * A due time that moves takes the reminders of ALL members along (#4285): each
+ * keeps its distance to it, the way the edit dialog counts a lead. Only the
+ * member who saves has a dialog to do that; everybody else's reminder would
+ * stay at the old time.
+ * - A time that is added or removed moves nothing by itself, only another day does.
+ * - A reminder set after the due time has no lead to keep and stays.
+ * - One that already rang rings again only at a time still to come.
+ */
+export function moveTaskReminders(d: Database, taskId: number, from: Due, to: Due, now: Date = new Date()): void {
+  if (!from.due_date || !to.due_date) return;
+  const timed = from.due_time && to.due_time;
+  const zone = householdTimeZone(d);
+  const instant = (due: Due) => Date.parse(localToUTCPrecise(
+    `${due.due_date}T${(timed && due.due_time) || '23:59:59'}`, zone));
+  const before = instant(from);
+  const distance = instant(to) - before;
+  if (!distance) return;
+  const rows = d.prepare(`SELECT id, ${remindAtUtcSql('remind_at')} AS at FROM reminders
+    WHERE entity_type = 'task' AND entity_id = ?`).all(taskId) as { id: number; at: string | null }[];
+  for (const row of rows) {
+    const old = Date.parse(`${row.at}Z`);
+    if (Number.isNaN(old) || old > before) continue;
+    const at = old + distance;
+    d.prepare('UPDATE reminders SET remind_at = ? WHERE id = ?').run(new Date(at).toISOString().slice(0, 19), row.id);
+    if (at <= now.getTime()) continue;
+    d.prepare('UPDATE reminders SET pushed_at = NULL, dismissed = 0 WHERE id = ?').run(row.id);
+    forgetReminderDeliveries(d, row.id);
+  }
+}
+
 /**
  * Whether the task can be a routine: the one field a routine fills by itself
  * (`due_date`, today without one), or the body of the refusal. The other fields
