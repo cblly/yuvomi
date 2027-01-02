@@ -153,6 +153,8 @@ export function wireCollapsingHeader(toolbar: HTMLElement | null, opts: { sealIc
     // als Layout-Shift (gemessen 0,0091 mit gehaltenen Reitern, 0 so).
     const before = tabs ? flipSnapshotElements([tabs]) : null;
     toolbar.classList.toggle('is-docked', on);
+    // Erst danach blendet die Trennlinie; beim Aufbau faellt sie ohne Blende.
+    if (on) toolbar.classList.add('was-docked');
     if (!tabs) return;
     [...tabs.children].find((tab) => tab.getAttribute('aria-selected') === 'true')
       ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
@@ -370,7 +372,7 @@ export function wireCollapsingHeader(toolbar: HTMLElement | null, opts: { sealIc
       toolbar.style.removeProperty('--page-toolbar-lead');
       toolbar.style.removeProperty('--fold-row-h');
       metrics.foldH = 0;
-      toolbar.classList.remove('page-toolbar--stacked', 'page-toolbar--capped', 'is-collapsed', 'is-docked', 'was-collapsed', 'page-toolbar--dock-fold', 'page-toolbar--fold-row');
+      toolbar.classList.remove('page-toolbar--stacked', 'page-toolbar--capped', 'is-collapsed', 'is-docked', 'was-collapsed', 'was-docked', 'page-toolbar--dock-fold', 'page-toolbar--fold-row');
     },
   };
 }

@@ -426,6 +426,23 @@ test('der angedockte Titel blendet ein und aus und nimmt seinen Platz diskret', 
   assert.deepEqual(starts.map((m) => declarations(m?.[2] ?? '').map((d) => `${d.prop}: ${d.value}`)), [['opacity: 0']]);
 });
 
+test('#1508: die Trennlinie des angedockten Kopfes blendet mit seinem Titel, am Desktop gibt es sie nicht zu blenden', () => {
+  const css = motion();
+  const { el: title } = builtFrom('.page-toolbar.page-toolbar--stacked > .page-toolbar__dock-title');
+  const bar = title.parentElement;
+  const at = (/** @type {Env} */ env) => splitTop(css.value(bar, 'transition', { env: within(css, env), state: live() }) ?? '').filter(Boolean);
+  const line = `border-bottom-color ${token('--duration-xs')} ${token('--ease-out')}`;
+  assert.deepEqual(at(PHONE), [], 'der Aufbau blendete sonst eine Linie aus');
+  // Angedockt gewesen (scrollend `was-docked`, gedeckelt `was-collapsed`): hin und zurueck.
+  for (const marker of ['was-docked', 'was-collapsed']) {
+    bar.className = `page-toolbar page-toolbar--stacked ${marker}`;
+    assert.deepEqual(at(PHONE), [line], `${marker}: Rueckweg`);
+    bar.classList.add('is-docked');
+    assert.deepEqual(at(PHONE), [line], `${marker}: Hinweg`);
+    assert.deepEqual(at(DESKTOP), []);
+  }
+});
+
 test('#1508: unter reduzierter Bewegung blenden Toast und selbstgebauter Dialog, statt hart zu schneiden', () => {
   const css = motion();
   for (const selector of ['.toast', '.toast.toast--out', 'div.modal-overlay']) {

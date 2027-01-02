@@ -185,6 +185,12 @@
     min-block-size: var(--dock-fold-bar-h, auto);
   }
 
+  /* Die Linie blendet im Takt des Titels darueber (#1508). Erst wenn der Kopf
+   * angedockt war: beim Aufbau blendete sie sonst sichtbar aus. */
+  .page-toolbar--stacked:is(.was-docked, .was-collapsed) {
+    transition: border-bottom-color var(--duration-xs) var(--ease-out);
+  }
+
   /* Die Trennlinie erscheint erst, wenn die Leiste angedockt ist - am
    * Scroll-Anfang steht der Large Title nahtlos auf dem Seitengrund.
    * `--stacked` setzt der Helfer nur, wenn es überhaupt eine Lead-Zone gibt;

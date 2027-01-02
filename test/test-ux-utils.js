@@ -1462,6 +1462,7 @@ test('R21 S7: angedockt nennt die Reiter-Zeile eines --tabs-title-Kopfes den Ort
     assert.equal(s.dockTitle()?.textContent, 'Schichtplan', 'der angedockte Titel nennt den Ort');
     assert.equal(s.dockTitle()?.nextElementSibling, s.tabs, 'er steht vorn, vor der Leiste');
     assert.equal(s.toolbar.classList.contains('page-toolbar--dock-band'), false, 'kein Band: die Zeile bleibt eine');
+    assert.equal(s.toolbar.classList.contains('was-docked'), false, 'beim Aufbau blendete die Linie sonst aus (#1508)');
     ioCallback([{ isIntersecting: false }]);
     assert.ok(s.toolbar.classList.contains('is-docked'), 'angedockt, sobald die erste Zeile den Port verlassen hat');
     const heldBar = /** @type {{ transform?: string }} */ (/** @type {unknown} */ (s.tabs.style));
@@ -1470,6 +1471,7 @@ test('R21 S7: angedockt nennt die Reiter-Zeile eines --tabs-title-Kopfes den Ort
     assert.equal(shown, 1, 'der gewaehlte Reiter bleibt im Bild, auch wenn die Leiste jetzt scrollt');
     ioCallback([{ isIntersecting: true }]);
     assert.equal(s.toolbar.classList.contains('is-docked'), false);
+    assert.equal(s.toolbar.classList.contains('was-docked'), true, 'der Merker bleibt, sonst blendet der Rueckweg nicht');
   } finally { s.restore(); global.requestAnimationFrame = savedRaf; }
   // Ohne die Variante (Reiter in einer Bar-Zeile mit Platz) bleibt es beim alten Kopf.
   const plain = dockStub({ tabBar: true });

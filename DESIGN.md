@@ -1559,7 +1559,8 @@ das Verhaeltnis haelt.
   `periodSpan`/`alignPeriodGhost`, `test:calendar`).
 - **Titel im Kopf:** der Groessenwechsel des Large Title faellt weiter in einen Frame (keine
   `font-size`-Transition); der Titel blendet an der neuen Stelle ein (`opacity`,
-  `--duration-xs`), ebenso der angedockte Titel der scrollenden Seiten (ein und aus).
+  `--duration-xs`), ebenso der angedockte Titel der scrollenden Seiten (ein und aus) und die
+  Trennlinie darunter (`border-bottom-color`, gleiche Dauer; erst nach dem ersten Andocken).
   **Einklappen ohne Sprung (R20):** gedeckelte Koepfe (Kalender, Budget, Gesundheitsbereiche)
   und die Faltzeile der Kueche wechseln ihren Zustand in EINEM Layout; was dabei springt (Zeilen
   des Kopfes, alles darunter), gleitet per FLIP mit `transform` (`--duration-md`). Ein
